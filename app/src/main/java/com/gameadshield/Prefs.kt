@@ -1,0 +1,38 @@
+package com.gameadshield
+
+import android.content.Context
+import android.content.SharedPreferences
+
+object Prefs {
+    private fun sp(c: Context): SharedPreferences =
+        c.getSharedPreferences("shield", Context.MODE_PRIVATE)
+
+    fun enabled(c: Context): Boolean = sp(c).getBoolean("enabled", false)
+    fun setEnabled(c: Context, v: Boolean) = sp(c).edit().putBoolean("enabled", v).apply()
+
+    /** Apps the person ticked as games in the picker. */
+    fun games(c: Context): Set<String> = HashSet(sp(c).getStringSet("games", emptySet()) ?: emptySet())
+
+    /** Every app that was listed in the picker when the selection was last saved. */
+    fun known(c: Context): Set<String> = HashSet(sp(c).getStringSet("known", emptySet()) ?: emptySet())
+
+    fun hasSelection(c: Context): Boolean = sp(c).contains("known")
+
+    fun saveSelection(c: Context, games: Set<String>, known: Set<String>) {
+        sp(c).edit().putStringSet("games", games).putStringSet("known", known).apply()
+    }
+
+    /** Also treat apps that Android itself marks as games as games (unless unticked in the picker). */
+    fun autoDetect(c: Context): Boolean = sp(c).getBoolean("auto", true)
+    fun setAutoDetect(c: Context, v: Boolean) = sp(c).edit().putBoolean("auto", v).apply()
+
+    fun bubbleRight(c: Context): Boolean = sp(c).getBoolean("bubbleRight", true)
+    fun bubbleYFraction(c: Context): Float = sp(c).getFloat("bubbleY", 0.35f)
+    fun saveBubble(c: Context, right: Boolean, yFraction: Float) {
+        sp(c).edit().putBoolean("bubbleRight", right).putFloat("bubbleY", yFraction).apply()
+    }
+
+    /** Remove the floating head while the app in front is full screen (video). On by default. */
+    fun hideInFullscreen(c: Context): Boolean = sp(c).getBoolean("hideFullscreen", true)
+    fun setHideInFullscreen(c: Context, v: Boolean) = sp(c).edit().putBoolean("hideFullscreen", v).apply()
+}
