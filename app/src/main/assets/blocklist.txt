@@ -439,3 +439,55 @@ mfilterit.net
 mfilterit.org
 quago.io
 log.h5scene.com
+
+# --- Failover & obfuscated ad networks ---
+tiktokpangle-b.us
+blueduckredapple.com
+thecatmachine.com
+ad-delivery.net
+mxptint.net
+sharethis.com
+
+# --- MovieBox promo & side-content ---
+activity.aoneroom.com
+dramatab.com
+
+# --- Rotating burner / popup / adware domains ---
+hchmd.com
+rplwde.asia
+yuanjiangleting.com
+chuangchengkeji.com
+yygushi.com
+zh-init-mgsports.com
+5qs.net
+mtc6o.buzz
+slugs.faith
+ifblsmua.yoga
+zstcd56.com
+gdly.xyz
+ctsmnfx.com
+comonxp.com
+falcoware.com
+academiadasapostasangola.com
+pornc.net
+xvideovn.com
+xxxbule.com
+kinkyzoo.com
+mifantasiasexshop.com
+
+# --- New confirmed ads (MiniGame SDK & regional banners) ---
+minigame.vip
+minigame.group
+minigame.host
+bikebuybd.com
+analytics.us.tiktok.com
+api.paynicorn.com
+
+# --- New trackers, widgets & suspicious domains from UNCHECKED ---
+analytics.google.com
+www.googletagmanager.com
+beacons.gcp.gvt2.com
+realitylabs-graph.oculus.com
+salesmartly.com
+hebhi.one
+hongxiu.sbs
