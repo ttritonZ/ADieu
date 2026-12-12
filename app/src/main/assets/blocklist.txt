@@ -1076,3 +1076,55 @@ yandex.com
 zgoldenkhomes.com
 zipatlas.com
 zum.gg
+
+# --- Newly confirmed MovieBox pop-up & tracker culprits ---
+byte-app.com
+d1tru86qrby720.cloudfront.net
+sportspn.run
+procommerces.com
+695058.com
+# Optional (only if you don't use Agoda):
+agoda.com
+
+# --- New irrelevant web noise (2026-12-13) ---
+bessiepearlbindingco.com
+curlie.org
+developers.openai.com
+dk.linkedin.com
+git.linkerplus.com
+gitea.milesward.dev
+hbyy.xuezizhai.com
+ileatherman.ru
+iran.1stquest.com
+kyutoki.mizulabo.jp
+mobileidpcm.sprint.com
+patents.google.com
+sedici.unlp.edu.ar
+twitter.com
+utahhealthsciences.net
+www.fanforum.com
+www.icpsr.umich.edu
+
+# --- New ad, pop-under & burner culprits (2026-12-13 #2) ---
+1ts21.top
+wvqedl.asia
+branch.io
+sorteo.cc
+mixrolikus.cc
+hqhard.com
+
+# --- New irrelevant web noise (2026-12-13 #2) ---
+catalogo.oeiras.pt
+deviceservices.sprint.com
+flickr.com
+forums.studentdoctor.net
+ipft.gov.in
+irantripix.com
+nurul.blog.uns.ac.id
+trac.dass-it.de
+www.house510.com
+www.iberlibro.com
+www.keengardener.co.uk
+www.laststicker.ru
+www.uniformix.pl
+www.veja-store.com
