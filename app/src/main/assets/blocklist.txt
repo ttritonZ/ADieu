@@ -491,3 +491,29 @@ realitylabs-graph.oculus.com
 salesmartly.com
 hebhi.one
 hongxiu.sbs
+
+# --- New additions from latest ADieu log ---
+gamessofun.com
+game-profit.ru
+ynairzbsh.buzz
+lyzubck.cn
+hzmfwz.com
+
+# --- Re-check that these are already in your active blocklist.txt ---
+tiktokpangle-b.us
+activity.aoneroom.com
+ctsmnfx.com
+beacons.gcp.gvt2.com
+www.google-analytics.com
+www.googletagmanager.com
+
+# --- New strays from latest capture ---
+a-u-a-8.com
+o-p-4-q.com
+ml314.com
+assets.apollo.io
+2viblx.cn
+xzaq23.cn
+xxxtubeai.com
+abuse.st
+contract-upgrade.pages.dev
