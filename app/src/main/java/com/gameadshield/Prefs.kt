@@ -35,4 +35,16 @@ object Prefs {
     /** Remove the floating head while the app in front is full screen (video). On by default. */
     fun hideInFullscreen(c: Context): Boolean = sp(c).getBoolean("hideFullscreen", true)
     fun setHideInFullscreen(c: Context, v: Boolean) = sp(c).edit().putBoolean("hideFullscreen", v).apply()
+
+    /** Whether the notification permission prompt has been shown before (see MainActivity.askNotifications). */
+    fun askedNotifications(c: Context): Boolean = sp(c).getBoolean("askedNotifications", false)
+    fun setAskedNotifications(c: Context, v: Boolean) = sp(c).edit().putBoolean("askedNotifications", v).apply()
+
+    /** The first-run tutorial has been seen (or skipped). */
+    fun onboarded(c: Context): Boolean = sp(c).getBoolean("onboarded", false)
+    fun setOnboarded(c: Context, v: Boolean) = sp(c).edit().putBoolean("onboarded", v).apply()
+
+    /** Last known answer to "has the person approved ADieu's VPN?" (see Perms.vpn). */
+    fun vpnConsented(c: Context): Boolean = sp(c).getBoolean("vpnConsented", false)
+    fun setVpnConsented(c: Context, v: Boolean) = sp(c).edit().putBoolean("vpnConsented", v).apply()
 }

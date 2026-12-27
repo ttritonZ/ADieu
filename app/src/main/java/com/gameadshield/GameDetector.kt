@@ -7,7 +7,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.view.inputmethod.InputMethodManager
 
-/** Works out which app is on screen and whether it counts as a game. */
+/** Works out which app is on screen (needs Usage access). */
 class GameDetector(private val ctx: Context) {
 
     private val usm = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
@@ -16,17 +16,11 @@ class GameDetector(private val ctx: Context) {
     private var lastQuery = 0L
     private var foreground: String? = null
 
-    private var games: Set<String> = emptySet()
-    private var known: Set<String> = emptySet()
-    private var auto = true
     private var ignorable: Set<String> = emptySet()
     private val markedCache = HashMap<String, Boolean>()
 
-    /** Re-reads the game list and the keyboard apps; cheap enough to call when the foreground app changes. */
+    /** Re-reads the keyboard apps; cheap enough to call when the foreground app changes. */
     fun refreshSettings() {
-        games = Prefs.games(ctx)
-        known = Prefs.known(ctx)
-        auto = Prefs.autoDetect(ctx)
         val imm = ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         val set = HashSet<String>()
         set.add(ctx.packageName)
@@ -52,13 +46,6 @@ class GameDetector(private val ctx: Context) {
         }
         lastQuery = now
         return foreground
-    }
-
-    fun isGame(pkg: String): Boolean {
-        if (pkg in games) return true
-        // Apps the person has seen in the picker and left unticked stay excluded.
-        if (!auto || pkg in known || pkg in ignorable) return false
-        return isMarkedGame(pkg)
     }
 
     /** True if Android itself lists [pkg] as a game. Games always run full screen, so the head stays visible in them. */

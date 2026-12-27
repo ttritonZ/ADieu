@@ -19,8 +19,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.AbsListView
 import android.widget.BaseAdapter
-import android.widget.Button
+import android.content.res.ColorStateList
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -43,7 +44,9 @@ class QueryLogActivity : Activity() {
     private var rows: List<DomainLog.Entry> = emptyList()
     private var pendingExport: String? = null
     private val gameLabels = HashMap<String, String>()
-    private val tabs = HashMap<Filter, Button>()
+    private val tabs = HashMap<Filter, TextView>()
+    private lateinit var ui: Ui
+    private lateinit var summary: TextView
 
     private lateinit var search: EditText
     private lateinit var list: ListView
@@ -55,42 +58,53 @@ class QueryLogActivity : Activity() {
         super.onCreate(savedInstanceState)
         QueryLog.init(applicationContext)
 
+        ui = Ui(this)
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(20), dp(16), 0)
+            setPadding(ui.dp(16), ui.dp(20), ui.dp(16), 0)
         }
-        column.addView(TextView(this).apply {
-            text = "Ad domain log"
-            textSize = 24f
-            setTextColor(Color.BLACK)
-            setTypeface(typeface, Typeface.BOLD)
-        })
-        column.addView(TextView(this).apply {
-            text = "Websites your apps contacted while ADieu was on. Tick one when you are sure it serves ads - " +
-                "it is blocked from then on. Untick to unblock. Don't tick anything an app needs to run, like login or saving."
-            textSize = 13.5f
-            setTextColor(0xFF5F6B66.toInt())
-            setPadding(0, dp(4), 0, dp(10))
-        })
+        column.addView(ui.text("Domain log", 28f, bold = true))
+        summary = ui.text("", 14f, Ui.MUTED)
+        column.addView(ui.withMargin(summary, top = 2, bottom = 10))
+        column.addView(
+            ui.card(
+                ui.text(
+                    "Websites your apps contacted while ADieu was on. Tick one when you are sure it serves ads and it is blocked from then on. " +
+                            "Untick to unblock. Don't tick anything an app needs to run, like login or saving.",
+                    13f, Ui.MUTED,
+                ),
+                pad = 14,
+            ),
+        )
 
-        val tabRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        // Tabs: one rounded track with the active tab highlighted.
+        val tabRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4))
+            background = ui.rounded(Ui.GREEN_LIGHT, 24)
+        }
         for (f in Filter.entries) {
-            val b = Button(this).apply {
-                isAllCaps = false
+            val t = TextView(this).apply {
+                gravity = Gravity.CENTER
+                textSize = 13.5f
+                setPadding(ui.dp(4), ui.dp(9), ui.dp(4), ui.dp(9))
+                isClickable = true
                 setOnClickListener {
                     filter = f
                     refresh()
                 }
             }
-            tabs[f] = b
-            tabRow.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            tabs[f] = t
+            tabRow.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
-        column.addView(tabRow)
+        column.addView(ui.withMargin(tabRow, top = 12))
 
         search = EditText(this).apply {
             hint = "Search domains"
             isSingleLine = true
             textSize = 15f
+            background = ui.rounded(Color.WHITE, 16, Ui.LINE)
+            setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12))
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             addTextChangedListener(object : TextWatcher {
@@ -106,23 +120,30 @@ class QueryLogActivity : Activity() {
                 true
             }
         }
-        column.addView(search, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        column.addView(ui.withMargin(search, top = 10))
 
         val actionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         actionRow.addView(actionButton("Export .txt") { chooseExport() })
         actionRow.addView(actionButton("Copy checked") { copyChecked() })
         actionRow.addView(actionButton("Clear unchecked") { confirmClear() })
-        column.addView(actionRow)
+        column.addView(ui.withMargin(actionRow, top = 10, bottom = 4))
 
         empty = TextView(this).apply {
             textSize = 15f
-            setTextColor(0xFF5F6B66.toInt())
-            setPadding(dp(8), dp(24), dp(8), 0)
+            gravity = Gravity.CENTER
+            setTextColor(Ui.MUTED)
+            setPadding(dp(8), dp(40), dp(8), 0)
             visibility = View.GONE
         }
         column.addView(empty)
 
-        list = ListView(this)
+        list = ListView(this).apply {
+            divider = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT) // the gap between cards
+            dividerHeight = ui.dp(8)
+            clipToPadding = false
+            setPadding(0, ui.dp(4), 0, ui.dp(16))
+            selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+        }
         list.adapter = adapter
         list.setOnItemClickListener { _, _, position, _ ->
             val e = rows[position]
@@ -157,10 +178,16 @@ class QueryLogActivity : Activity() {
         }
         rows = if (query.isEmpty()) base else base.filter { it.domain.contains(query) }
 
-        tabs[Filter.UNCHECKED]!!.text = "Unchecked ($unchecked)"
-        tabs[Filter.CHECKED]!!.text = "Checked ($checked)"
+        summary.text = "$unchecked to review \u00b7 $checked blocked"
+        tabs[Filter.UNCHECKED]!!.text = "To review ($unchecked)"
+        tabs[Filter.CHECKED]!!.text = "Blocked ($checked)"
         tabs[Filter.ALL]!!.text = "All (${unchecked + checked})"
-        for ((f, b) in tabs) b.setTypeface(null, if (f == filter) Typeface.BOLD else Typeface.NORMAL)
+        for ((f, t) in tabs) {
+            val on = f == filter
+            t.setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
+            t.setTextColor(if (on) Ui.GREEN_DARK else Ui.MUTED)
+            t.background = if (on) ui.rounded(Color.WHITE, 20) else null
+        }
 
         empty.text = when {
             query.isNotEmpty() -> "No domains match \"$query\"."
@@ -191,7 +218,7 @@ class QueryLogActivity : Activity() {
             val sub = texts.getChildAt(1) as TextView
             box.isChecked = e.checked
             title.text = e.domain
-            title.setTextColor(if (e.checked) 0xFF1B5E20.toInt() else Color.BLACK)
+            title.setTextColor(if (e.checked) Ui.GREEN_DARK else Ui.INK)
             sub.text = subtitle(e)
             return row
         }
@@ -199,8 +226,9 @@ class QueryLogActivity : Activity() {
 
     private fun makeRow(): LinearLayout {
         val box = CheckBox(this).apply {
-            isClickable = false // taps are handled by the row so the whole line is a target
+            isClickable = false // taps are handled by the row so the whole card is a target
             isFocusable = false
+            buttonTintList = ColorStateList.valueOf(Ui.GREEN)
         }
         val title = TextView(this).apply {
             textSize = 15f
@@ -208,22 +236,24 @@ class QueryLogActivity : Activity() {
         }
         val sub = TextView(this).apply {
             textSize = 12f
-            setTextColor(0xFF5F6B66.toInt())
+            setTextColor(Ui.MUTED)
         }
         val texts = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(title)
             addView(sub)
         }
-        return LinearLayout(this).apply {
+        val card = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(8), 0, dp(8))
+            setPadding(ui.dp(10), ui.dp(10), ui.dp(14), ui.dp(10))
+            background = ui.rounded(Color.WHITE, 16, Ui.LINE)
             addView(box)
             addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 leftMargin = dp(4)
             })
         }
+        return card.also { it.layoutParams = AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT) }
     }
 
     private fun subtitle(e: DomainLog.Entry): String {
@@ -246,13 +276,12 @@ class QueryLogActivity : Activity() {
 
     // ---- actions -------------------------------------------------------------------------
 
-    private fun actionButton(text: String, onClick: () -> Unit) = Button(this).apply {
-        this.text = text
-        isAllCaps = false
+    private fun actionButton(text: String, onClick: () -> Unit) = ui.button(text, filled = false) { onClick() }.apply {
         textSize = 12.5f
-        setOnClickListener { onClick() }
-    }.also {
-        it.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        setPadding(ui.dp(6), ui.dp(9), ui.dp(6), ui.dp(9))
+        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = ui.dp(3); marginEnd = ui.dp(3)
+        }
     }
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()

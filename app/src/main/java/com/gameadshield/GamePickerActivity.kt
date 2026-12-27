@@ -35,7 +35,7 @@ class GamePickerActivity : Activity() {
             setTypeface(typeface, Typeface.BOLD)
         })
         column.addView(TextView(this).apply {
-            text = "Ads are blocked while a ticked app is on screen. Apps Android lists as games come first."
+            text = "ADieu blocks ads in the apps you tick. Apps Android lists as games come first."
             textSize = 14f
             setTextColor(0xFF5F6B66.toInt())
             setPadding(0, dp(4), 0, dp(12))
@@ -75,5 +75,6 @@ class GamePickerActivity : Activity() {
         val games = HashSet<String>()
         for (i in items.indices) if (list.isItemChecked(i)) games.add(items[i].pkg)
         Prefs.saveSelection(this, games, items.map { it.pkg }.toSet())
+        ShieldService.reload() // rebuild the VPN for the new list if ADieu is running
     }
 }

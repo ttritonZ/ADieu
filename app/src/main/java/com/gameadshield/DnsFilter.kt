@@ -21,8 +21,9 @@ import java.util.concurrent.RejectedExecutionException
  * instant "blocked" answer; everything else is forwarded to the real DNS server through a
  * socket that bypasses the tunnel, and the answer is written back.
  *
- * Only DNS traffic (to the tunnel's fake DNS address) enters the tunnel, so games run at normal
- * speed - none of their actual data passes through this app.
+ * The tunnel only carries DNS lookups of the apps the person chose (per-app VPN), and only those to
+ * the tunnel's fake DNS address, so those apps run at normal speed - none of their actual data passes
+ * through this app.
  */
 class DnsFilter(
     private val tun: ParcelFileDescriptor,
@@ -30,7 +31,7 @@ class DnsFilter(
     private val upstream: () -> List<InetAddress>,
     private val protect: (DatagramSocket) -> Boolean,
     private val isBlocking: () -> Boolean,
-    private val onQuery: (String) -> Unit,
+    private val onQuery: (name: String, from: DnsPacket.Udp) -> Unit,
 ) {
     @Volatile
     var isAlive = true
@@ -94,7 +95,7 @@ class DnsFilter(
         val q = DnsPacket.parseQuestion(query)
         if (q != null) {
             // Names the built-in list already handles are not interesting to the person; everything else is logged.
-            if (!blocklist.isBuiltInBlocked(q.name)) onQuery(q.name)
+            if (!blocklist.isBuiltInBlocked(q.name)) onQuery(q.name, udp)
             if (isBlocking() && blocklist.isBlocked(q.name)) {
                 reply(udp, DnsPacket.blockedReply(query, q))
                 return

@@ -57,8 +57,23 @@
             </intent-filter>
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Watches which app is in the foreground and runs a local DNS ad filter while one of the chosen apps is open" />
+                android:value="Runs a local DNS ad filter, as a per-app VPN, for the apps the person chose, and shows an optional floating ads on/off button" />
         </service>
+
+        <service
+            android:name=".AdsTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile"
+            android:label="ADieu"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <activity
+            android:name=".OnboardingActivity"
+            android:exported="false" />
 
         <receiver
             android:name=".BootReceiver"

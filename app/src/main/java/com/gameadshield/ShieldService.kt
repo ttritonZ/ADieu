@@ -4,8 +4,12 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.graphics.drawable.Icon
@@ -17,14 +21,23 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.PowerManager
+import android.os.Process
 import android.os.SystemClock
+import android.service.quicksettings.TileService
+import android.system.OsConstants
 import android.util.Log
+import android.widget.Toast
 import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Runs in the background while "Protect my games" is on. Every ~1.5 s it checks which app is on
- * screen. When that is a game it turns the ad filter on and shows the floating head; when the
- * game is left it turns both off again.
+ * Runs while ADieu is switched on.
+ *
+ * Per-app VPN: the tunnel is set up for the chosen apps only, so only their DNS lookups reach the
+ * filter, and the filter works all the time without needing to know which app is on screen. The
+ * optional extras are the floating ads on/off button, which is shown over the chosen apps when
+ * Usage access is granted (and over every app when it isn't), and a Quick Settings tile.
  */
 class ShieldService : VpnService() {
 
@@ -32,12 +45,13 @@ class ShieldService : VpnService() {
         private const val TAG = "ShieldService"
         const val ACTION_START = "com.gameadshield.action.START"
         const val ACTION_STOP = "com.gameadshield.action.STOP"
+        const val ACTION_TOGGLE_ADS = "com.gameadshield.action.TOGGLE_ADS"
 
         private const val CHANNEL = "shield_status"
         private const val NOTIF_ID = 1
         private const val POLL_MS = 1500L
-        private const val AWAY_LIMIT = 3 // polls (~4.5 s) away from the game before the session ends
-        private const val RETRY_MS = 10_000L
+        private const val AWAY_LIMIT = 3 // polls (~4.5 s) outside the chosen apps before the button hides
+        private const val RETRY_MS = 8_000L
 
         // A private /24 that exists only inside the tunnel. Only the DNS address is routed into it.
         private const val CLIENT_IP = "10.111.222.2"
@@ -48,12 +62,42 @@ class ShieldService : VpnService() {
         var running = false
             private set
 
+        /** True while ads are being blocked. Reset to true each time the service starts. */
+        @Volatile
+        var blocking = true
+            private set
+
+        /** True while ADieu's own VPN tunnel is open. */
+        @Volatile
+        var tunnelUp = false
+            private set
+
+        @Volatile
+        private var instance: ShieldService? = null
+
         fun start(ctx: Context) {
             ctx.startForegroundService(Intent(ctx, ShieldService::class.java).setAction(ACTION_START))
         }
 
+        /**
+         * Fully shuts ADieu down: closes the VPN, removes the notification and ends the service.
+         * stopService() alone is not enough: while the VPN is open, Android keeps the VpnService bound,
+         * so the service is never destroyed and the VPN (and notification) would stay up.
+         */
         fun stop(ctx: Context) {
-            ctx.stopService(Intent(ctx, ShieldService::class.java))
+            val s = instance
+            if (s != null) s.handler.post { s.shutdown() } else ctx.stopService(Intent(ctx, ShieldService::class.java))
+        }
+
+        /** Switches ad blocking on or off for the chosen apps. Does nothing if the service is not running. */
+        fun setBlocking(block: Boolean) {
+            instance?.let { s -> s.handler.post { s.applyBlocking(block, announce = false) } }
+        }
+
+        /** The chosen apps changed: rebuild the tunnel for the new list. */
+        fun reload() {
+            Protected.invalidate()
+            instance?.let { s -> s.handler.post { s.reloadIfChanged() } }
         }
     }
 
@@ -66,44 +110,72 @@ class ShieldService : VpnService() {
     private var polling = false
     private var tun: ParcelFileDescriptor? = null
     private var filter: DnsFilter? = null
-    @Volatile // read by the DNS thread when logging lookups
-    private var activeGame: String? = null
-    private var awayPolls = 0
-    private var lastForeground: String? = null
+    private var activeApps: Set<String> = emptySet()
     private var nextAttempt = 0L
     private var statusText = ""
+    private var awayPolls = 0
+    private var lastForeground: String? = null
 
-    @Volatile
-    private var blockAds = true
+    @Volatile // read by the DNS thread when logging lookups
+    private var frontApp: String? = null
 
     private var dnsCache: List<InetAddress> = emptyList()
     private var dnsCacheAt = 0L
+    private val uidNames = ConcurrentHashMap<Int, String>()
+
+    private val packageReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            // A game was installed or removed. Wait a moment: installs send several broadcasts.
+            handler.removeCallbacks(reloadSoon)
+            handler.postDelayed(reloadSoon, 1500)
+        }
+    }
+    private val reloadSoon = Runnable {
+        Protected.invalidate()
+        reloadIfChanged()
+    }
 
     // ---- lifecycle -----------------------------------------------------------------------
 
     override fun onCreate() {
         super.onCreate()
         running = true
+        instance = this
+        blocking = true
         nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Ad Shield status", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(CHANNEL, "ADieu status", NotificationManager.IMPORTANCE_LOW),
         )
         QueryLog.init(this)
         detector = GameDetector(this)
         // Built-in list plus whatever the person has ticked in the log screen (read live on every lookup).
         blocklist = Blocklist.load(this) { QueryLog.confirmed }
-        bubble = Bubble(this) { block ->
-            blockAds = block
-            refreshNotification()
+        bubble = Bubble(this) { block -> applyBlocking(block, announce = true) }
+        statusText = "Starting"
+        val f = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addDataScheme("package")
         }
-        statusText = "Waiting for a chosen app"
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(packageReceiver, f, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(packageReceiver, f)
+        }
+        refreshTile()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            Prefs.setEnabled(this, false)
-            stopSelf()
-            return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_STOP -> {
+                Prefs.setEnabled(this, false)
+                shutdown()
+                return START_NOT_STICKY
+            }
+            ACTION_TOGGLE_ADS -> {
+                applyBlocking(!blocking, announce = false)
+                return START_STICKY
+            }
         }
         if (intent == null && !Prefs.enabled(this)) { // sticky restart after the person switched us off
             stopSelf()
@@ -116,10 +188,13 @@ class ShieldService : VpnService() {
             stopSelf()
             return START_NOT_STICKY
         }
+        nextAttempt = 0L // a fresh start (e.g. the person pressed Turn on) never waits for an old retry timer
         if (!polling) {
             polling = true
             detector.refreshSettings()
             handler.post(tick)
+        } else if (blocking && filter == null) {
+            handler.post { step() }
         }
         return START_STICKY
     }
@@ -129,21 +204,52 @@ class ShieldService : VpnService() {
         bubble.reposition()
     }
 
-    /** Another VPN took over, or the person revoked VPN access. Keep watching; we will retry. */
+    /**
+     * Another VPN took over, or the person pressed Disconnect on the system VPN notification. ADieu keeps
+     * running (button, notification, tile) but switches to "ads allowed" mode, since its VPN is gone.
+     */
     override fun onRevoke() {
         // Called on a binder thread; the overlay window and notification must be touched on the main thread.
         handler.post {
-            endSession()
-            setStatus("Another VPN took over - open ADieu to re-approve")
+            stopFilter()
+            blocking = false
+            bubble.setMode(false)
+            setStatus("VPN disconnected - ads allowed")
+            refreshNotification()
+            refreshTile()
         }
+    }
+
+    /** Complete teardown, in an order that does not depend on the service being destroyed first. */
+    private fun shutdown() {
+        polling = false
+        handler.removeCallbacks(tick)
+        handler.removeCallbacks(reloadSoon)
+        bubble.hide()
+        stopFilter() // closes the tunnel: the VPN and its key icon go away now
+        try {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } catch (_: Exception) {
+        }
+        nm.cancel(NOTIF_ID)
+        stopSelf()
     }
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
+        handler.removeCallbacks(reloadSoon)
         polling = false
-        endSession()
+        try {
+            unregisterReceiver(packageReceiver)
+        } catch (_: Exception) {
+        }
+        bubble.hide()
+        stopFilter()
+        nm.cancel(NOTIF_ID)
         QueryLog.flush()
         running = false
+        instance = null
+        refreshTile()
         super.onDestroy()
     }
 
@@ -162,107 +268,193 @@ class ShieldService : VpnService() {
     }
 
     private fun step() {
-        // Session already running but the filter died (tunnel closed, etc.): tear down, retry shortly.
-        if (activeGame != null && filter?.isAlive == false) {
-            endSession()
+        if (!polling) return // shut down: never bring the VPN back from a late callback
+        if (filter?.isAlive == false) { // tunnel closed underneath us
+            stopFilter()
             nextAttempt = SystemClock.elapsedRealtime() + 3000
         }
+        if (blocking && filter == null) startFilterIfPossible()
+        updateButton()
+    }
 
+    /** Shows or hides the floating button. */
+    private fun updateButton() {
+        if (!Perms.overlay(this)) {
+            bubble.hide()
+            return
+        }
         val power = getSystemService(PowerManager::class.java)
         if (!power.isInteractive) return // screen off: hold the current state
 
         if (!Perms.usage(this)) {
-            setStatus("Usage access is off - open ADieu")
+            // We can't tell which app is in front, so the button stays on screen. Games run full screen
+            // all the time, so hiding it for full-screen video would hide it in games too: keep it.
+            frontApp = null
+            bubble.hideInFullscreen = false
+            bubble.show()
             return
         }
 
-        val fg = detector.poll() ?: return
-        if (fg != lastForeground) {
+        val fg = detector.poll()
+        if (fg != null && fg != lastForeground) {
             lastForeground = fg
             detector.refreshSettings()
         }
-
         when {
-            detector.isGame(fg) -> {
+            fg != null && fg in activeApps -> {
                 awayPolls = 0
-                if (activeGame == null) {
-                    beginSession(fg)
-                } else if (activeGame != fg) {
-                    activeGame = fg
-                    refreshNotification()
-                }
-                applyBubbleRules()
+                frontApp = fg
+                bubble.hideInFullscreen = Prefs.hideInFullscreen(this) && !detector.isMarkedGame(fg)
+                bubble.show()
             }
-            detector.isIgnorable(fg) -> Unit // keyboard / system UI over the game: stay put
-            activeGame != null -> if (++awayPolls >= AWAY_LIMIT) endSession()
+            fg != null && detector.isIgnorable(fg) -> Unit // keyboard / system UI over the app: stay put
+            else -> if (++awayPolls >= AWAY_LIMIT) {
+                frontApp = null
+                bubble.hide()
+            }
         }
     }
 
-    // ---- session -------------------------------------------------------------------------
+    // ---- ad filter -----------------------------------------------------------------------
 
-    private fun beginSession(pkg: String) {
+    private fun startFilterIfPossible() {
         val now = SystemClock.elapsedRealtime()
         if (now < nextAttempt) return
         if (!Perms.vpn(this)) {
-            setStatus("VPN permission needed - open ADieu")
+            // A service can't show Android's VPN consent screen, so fall back to "ads allowed" until the app can.
+            blocking = false
+            bubble.setMode(false)
+            setStatus("VPN permission needed - open ADieu, then tap Block ads")
+            refreshTile()
+            return
+        }
+        val apps = Protected.resolve(this, force = true)
+        if (apps.isEmpty()) {
+            // An empty allowed-apps list would mean "every app", so never start the tunnel without apps.
+            setStatus("Choose the apps to protect - open ADieu")
             nextAttempt = now + RETRY_MS
             return
         }
-        blockAds = true
-        if (!startFilter()) {
+        val pfd = try {
+            establish(apps)
+        } catch (e: Exception) {
+            Log.e(TAG, "establish failed", e)
+            null
+        }
+        if (pfd == null) {
             setStatus("Couldn't start the ad filter - will retry")
             nextAttempt = now + RETRY_MS
             return
         }
-        activeGame = pkg
-        awayPolls = 0
-        applyBubbleRules()
-        bubble.setMode(block = true)
-        bubble.show()
-        refreshNotification()
-    }
-
-    /** Full-screen hiding applies to apps Android does not list as games; games run full screen all the time. */
-    private fun applyBubbleRules() {
-        val pkg = activeGame ?: return
-        bubble.hideInFullscreen = Prefs.hideInFullscreen(this) && !detector.isMarkedGame(pkg)
-    }
-
-    private fun endSession() {
-        bubble.hide()
-        filter?.stop()
-        filter = null
-        tun = null // the filter thread closes the tunnel itself
-        QueryLog.flush()
-        if (activeGame != null) {
-            activeGame = null
-            setStatus("Waiting for a chosen app")
-        }
-    }
-
-    private fun startFilter(): Boolean {
-        val pfd = try {
-            Builder()
-                .setSession("ADieu")
-                .setMtu(1500)
-                .addAddress(CLIENT_IP, 24)
-                .addDnsServer(DNS_IP)
-                .addRoute(DNS_IP, 32) // only DNS goes through us; game traffic is untouched
-                .establish()
-        } catch (e: Exception) {
-            Log.e(TAG, "establish failed", e)
-            null
-        } ?: return false
         tun = pfd
+        tunnelUp = true
+        activeApps = apps
         filter = DnsFilter(
             tun = pfd,
             blocklist = blocklist,
             upstream = { upstreamDns() },
             protect = { socket -> protect(socket) },
-            isBlocking = { blockAds },
-            onQuery = { name -> QueryLog.record(name, activeGame) },
+            isBlocking = { blocking },
+            onQuery = { name, from -> QueryLog.record(name, ownerOf(from)) },
         ).also { it.start() }
-        return true
+        refreshNotification()
+    }
+
+    private fun establish(apps: Set<String>): ParcelFileDescriptor? {
+        val b = Builder()
+            .setSession("ADieu")
+            .setMtu(1500)
+            .addAddress(CLIENT_IP, 24)
+            .addDnsServer(DNS_IP)
+            .addRoute(DNS_IP, 32) // only DNS goes through us; the apps' real traffic is untouched
+        var added = 0
+        for (pkg in apps) {
+            try {
+                b.addAllowedApplication(pkg) // per-app VPN: only these apps' lookups enter the tunnel
+                added++
+            } catch (_: PackageManager.NameNotFoundException) {
+                // uninstalled since the list was built
+            }
+        }
+        if (added == 0) return null
+        return b.establish()
+    }
+
+    private fun stopFilter() {
+        filter?.stop()
+        filter = null
+        // Close the tunnel right away so Android drops the VPN (and its key icon) now, not after the
+        // filter thread's next wake-up. Closing twice is harmless; the filter thread closes it too.
+        try {
+            tun?.close()
+        } catch (_: Exception) {
+        }
+        tun = null
+        tunnelUp = false
+        activeApps = emptySet()
+        QueryLog.flush()
+    }
+
+    private fun reloadIfChanged() {
+        if (!running || !blocking) return // in "ads allowed" mode there is no VPN; the list is read at the next Block
+        val now = Protected.resolve(this, force = true)
+        if (now == activeApps && filter?.isAlive == true) return
+        stopFilter()
+        nextAttempt = 0L
+        step()
+    }
+
+    // ---- ads on / off --------------------------------------------------------------------
+
+    /**
+     * Block = the per-app VPN is up. Allow = the VPN is closed completely (so nothing is filtered and
+     * no stale state is left), while the button, notification and tile keep running.
+     */
+    private fun applyBlocking(block: Boolean, announce: Boolean) {
+        blocking = block
+        statusText = ""
+        if (block) {
+            nextAttempt = 0L
+            if (filter == null) startFilterIfPossible() // may fall back to allow mode, e.g. VPN consent missing
+        } else {
+            stopFilter()
+        }
+        bubble.setMode(blocking)
+        if (announce) {
+            val msg = when {
+                blocking -> "Ads blocked"
+                block -> "Open ADieu to allow the VPN"
+                else -> "Ads allowed"
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        }
+        refreshNotification()
+        refreshTile()
+    }
+
+    private fun refreshTile() {
+        try {
+            TileService.requestListeningState(this, ComponentName(this, AdsTile::class.java))
+        } catch (_: Exception) {
+        }
+    }
+
+    /** Which app a lookup came from: Android's connection owner for the tunnel packet, or the app in front. */
+    private fun ownerOf(p: DnsPacket.Udp): String? {
+        if (Build.VERSION.SDK_INT < 29) return frontApp
+        try {
+            val cm = getSystemService(ConnectivityManager::class.java)
+            val uid = cm.getConnectionOwnerUid(
+                OsConstants.IPPROTO_UDP,
+                InetSocketAddress(InetAddress.getByAddress(p.srcIp), p.srcPort),
+                InetSocketAddress(InetAddress.getByAddress(p.dstIp), p.dstPort),
+            )
+            if (uid != Process.INVALID_UID) {
+                return uidNames.getOrPut(uid) { packageManager.getPackagesForUid(uid)?.firstOrNull() ?: return frontApp }
+            }
+        } catch (_: Throwable) {
+        }
+        return frontApp
     }
 
     /** The real DNS servers of the phone's actual connection (Wi-Fi preferred), plus public fallbacks. */
@@ -278,11 +470,11 @@ class ShieldService : VpnService() {
                 .mapNotNull { n -> cm.getNetworkCapabilities(n)?.let { n to it } }
                 .filter { (_, c) ->
                     c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                        !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                            !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
                 }
                 .sortedByDescending { (_, c) ->
                     val wired = c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                        c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                            c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
                     val valid = c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
                     (if (valid) 2 else 0) + (if (wired) 1 else 0)
                 }
@@ -304,25 +496,21 @@ class ShieldService : VpnService() {
     // ---- notification --------------------------------------------------------------------
 
     private fun refreshNotification() {
-        val game = activeGame
-        statusText = if (game == null) {
-            "Waiting for a chosen app"
-        } else {
-            val name = labelOf(game)
-            if (blockAds) "Blocking ads in $name" else "Ads allowed in $name"
+        if (!polling) return // after shutdown a late update would re-post a notification that nothing can remove
+        val n = activeApps.size
+        statusText = when {
+            !blocking -> if (statusText.startsWith("VPN ")) statusText else "Ads allowed (VPN off)"
+            filter == null -> statusText
+            else -> "Blocking ads in $n ${if (n == 1) "app" else "apps"}"
         }
         nm.notify(NOTIF_ID, buildNotification())
     }
 
     private fun setStatus(text: String) {
+        if (!polling) return
+        if (statusText == text) return
         statusText = text
         nm.notify(NOTIF_ID, buildNotification())
-    }
-
-    private fun labelOf(pkg: String): String = try {
-        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
-    } catch (_: Exception) {
-        pkg
     }
 
     private fun promoteToForeground() {
@@ -335,14 +523,15 @@ class ShieldService : VpnService() {
     }
 
     private fun buildNotification(): Notification {
-        val open = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), flags)
+        val toggle = PendingIntent.getService(
+            this, 2, Intent(this, ShieldService::class.java).setAction(ACTION_TOGGLE_ADS), flags,
         )
         val stop = PendingIntent.getService(
-            this, 1, Intent(this, ShieldService::class.java).setAction(ACTION_STOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            this, 1, Intent(this, ShieldService::class.java).setAction(ACTION_STOP), flags,
         )
+        val icon = Icon.createWithResource(this, R.drawable.ic_shield)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_shield)
             .setContentTitle("ADieu")
@@ -350,7 +539,8 @@ class ShieldService : VpnService() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
-            .addAction(Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_shield), "Turn off", stop).build())
+            .addAction(Notification.Action.Builder(icon, if (blocking) "Allow ads" else "Block ads", toggle).build())
+            .addAction(Notification.Action.Builder(icon, "Turn off", stop).build())
             .build()
     }
 }
