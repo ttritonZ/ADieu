@@ -13,7 +13,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
@@ -40,7 +39,20 @@ class MainActivity : Activity() {
     private lateinit var segment: LinearLayout
     private lateinit var segBlock: TextView
     private lateinit var segAllow: TextView
+    private lateinit var heroIcon: View
     private lateinit var setupTitle: TextView
+    private lateinit var setupToggle: TextView
+    private lateinit var setupBlock: LinearLayout
+    private lateinit var setupList: LinearLayout
+    private lateinit var topSlot: LinearLayout
+    private lateinit var lowSlot: LinearLayout
+    private var setupExpanded = false
+    private lateinit var levelDetail: LinearLayout
+    private lateinit var levelName: TextView
+    private lateinit var levelBlurb: TextView
+    private lateinit var levelRisk: TextView
+    private lateinit var levelTag: TextView
+    private val levelBars = ArrayList<View>()
     private lateinit var sideloadCard: LinearLayout
     private lateinit var appsSummary: TextView
     private lateinit var logButton: TextView
@@ -51,7 +63,7 @@ class MainActivity : Activity() {
     private var lastListTry = 0L
     private val pollRunnable = Runnable { refresh() }
 
-    private class LevelRow(val root: LinearLayout, val dot: View, val name: TextView)
+    private class LevelRow(val pill: TextView)
 
     /** Title of the permission step the person just tapped Grant on; checked when they come back. */
     private var helpFor: String? = null
@@ -67,6 +79,7 @@ class MainActivity : Activity() {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(ui.dp(20), ui.dp(20), ui.dp(20), ui.dp(36))
+            setBackgroundColor(Ui.PAGE)
         }
 
         // Header
@@ -104,10 +117,9 @@ class MainActivity : Activity() {
         hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(ui.dp(22), ui.dp(22), ui.dp(22), ui.dp(22))
-            addView(heroTitle)
-            addView(ui.gap(4))
-            addView(heroSub)
-            addView(ui.gap(16))
+            heroIcon = ui.badge(R.drawable.ic_shield, 0x33FFFFFF, 46)
+            addView(ui.row(heroIcon, ui.stretch(heroTitle, heroSub)))
+            addView(ui.gap(18))
             addView(segment)
             addView(ui.gap(12))
             addView(heroButton)
@@ -129,60 +141,78 @@ class MainActivity : Activity() {
         ).apply { visibility = View.GONE }
         column.addView(ui.withMargin(sideloadCard, top = 14))
 
-        // Setup checklist
-        setupTitle = ui.title("Set up")
-        column.addView(setupTitle)
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        addStep(list, "VPN connection", "Required. ADieu uses a local VPN only to filter ad lookups. Your traffic stays on your phone.",
-            optional = false, icon = R.drawable.ic_key, done = Perms::vpn, label = "Allow") { Grants.vpn(this) }
-        addStep(list, "Apps to protect", "Required. Ads are blocked only in the apps you choose.",
-            optional = false, icon = R.drawable.ic_apps, done = { Protected.resolve(it).isNotEmpty() }, label = "Choose") {
-            startActivity(Intent(this, GamePickerActivity::class.java))
-        }
-        addStep(list, "Floating button", "Optional. A round button over your apps to switch ads on or off.",
-            optional = true, icon = R.drawable.ic_layers, done = Perms::overlay, label = "Grant", helpIfBlocked = true) { Grants.overlay(this) }
-        addStep(list, "Show it only in your apps", "Optional. Usage access lets the button appear only in the apps you chose.",
-            optional = true, icon = R.drawable.ic_insights, done = Perms::usage, label = "Grant", helpIfBlocked = true) { Grants.usage(this) }
-        if (Build.VERSION.SDK_INT >= 33) {
-            addStep(list, "Notifications", "Optional. A status line with ads on/off and turn-off buttons.",
-                optional = true, icon = R.drawable.ic_bell, done = Perms::notifications, label = "Allow") { Grants.notifications(this) }
-        }
-        column.addView(list)
+        // Slot for the setup checklist: right under the big button until the required steps are done, lower afterwards.
+        topSlot = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(topSlot)
 
-        // Protection level
-        column.addView(ui.title("Protection level"))
-        column.addView(buildLevels())
+        // Protection level and filters
+        column.addView(ui.section("Protection", "Pick how strict the filter is. Your own blocklist is always on."))
+        column.addView(buildProtection())
 
         // Apps
-        column.addView(ui.title("Apps"))
-        appsSummary = ui.text("", 14.5f, Ui.MUTED)
-        val autoSwitch = Switch(this).apply {
-            text = "Also protect apps that Android lists as games"
-            textSize = 14.5f
-            isChecked = Prefs.autoDetect(this@MainActivity)
-            setOnCheckedChangeListener { _, on ->
-                Prefs.setAutoDetect(this@MainActivity, on)
-                ShieldService.reload()
-                refresh()
-            }
+        column.addView(ui.section("Apps", "Ads are blocked only in the apps you choose."))
+        appsSummary = ui.text("", 14.5f, Ui.INK, bold = true)
+        val autoSwitch = ui.switch("Also protect apps that Android lists as games", Prefs.autoDetect(this)) { on ->
+            Prefs.setAutoDetect(this, on)
+            ShieldService.reload()
+            refresh()
         }
         column.addView(
             ui.card(
-                appsSummary,
-                ui.gap(10),
+                ui.row(
+                    ui.badge(R.drawable.ic_apps, Ui.GREEN, 40),
+                    ui.stretch(appsSummary, ui.text("Tap Choose apps to pick them, or select everything except browsers.", 13f, Ui.MUTED)),
+                ),
+                ui.gap(12),
                 ui.button("Choose apps") { startActivity(Intent(this, GamePickerActivity::class.java)) },
                 ui.gap(14),
                 autoSwitch,
             ),
         )
 
+        lowSlot = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(lowSlot)
+
+        // Setup checklist (moved between the two slots by refresh())
+        setupTitle = ui.text("", 17f, Ui.INK, bold = true)
+        setupToggle = ui.chip("Show") {
+            setupExpanded = !setupExpanded
+            refresh()
+        }
+        val setupHeader = ui.row(
+            setupTitle.also { it.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) },
+            setupToggle,
+        )
+        setupList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        addStep(setupList, "VPN connection", "Required. ADieu uses a local VPN only to filter ad lookups. Your traffic stays on your phone.",
+            optional = false, icon = R.drawable.ic_key, done = Perms::vpn, label = "Allow") { Grants.vpn(this) }
+        addStep(setupList, "Apps to protect", "Required. Ads are blocked only in the apps you choose.",
+            optional = false, icon = R.drawable.ic_apps, done = { Protected.resolve(it).isNotEmpty() }, label = "Choose") {
+            startActivity(Intent(this, GamePickerActivity::class.java))
+        }
+        addStep(setupList, "Floating button", "Optional. A round button over your apps to switch ads on or off.",
+            optional = true, icon = R.drawable.ic_layers, done = Perms::overlay, label = "Grant", helpIfBlocked = true) { Grants.overlay(this) }
+        addStep(setupList, "Show it only in your apps", "Optional. Usage access lets the button appear only in the apps you chose.",
+            optional = true, icon = R.drawable.ic_insights, done = Perms::usage, label = "Grant", helpIfBlocked = true) { Grants.usage(this) }
+        if (Build.VERSION.SDK_INT >= 33) {
+            addStep(setupList, "Notifications", "Optional. A status line with ads on/off and turn-off buttons.",
+                optional = true, icon = R.drawable.ic_bell, done = Perms::notifications, label = "Allow") { Grants.notifications(this) }
+        }
+        setupBlock = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = ui.dp(24) }
+            addView(setupHeader)
+            addView(ui.gap(10))
+            addView(setupList)
+        }
+        topSlot.addView(setupBlock)
+
         // Floating button settings
-        column.addView(ui.title("Floating button"))
-        val hideFull = Switch(this).apply {
-            text = "Hide it in full-screen video"
-            textSize = 14.5f
-            isChecked = Prefs.hideInFullscreen(this@MainActivity)
-            setOnCheckedChangeListener { _, on -> Prefs.setHideInFullscreen(this@MainActivity, on) }
+        column.addView(ui.section("Floating button", "The round shield that floats over your apps."))
+        val hideFull = ui.switch("Hide it in full-screen video", Prefs.hideInFullscreen(this)) { on ->
+            Prefs.setHideInFullscreen(this, on)
         }
         column.addView(
             ui.card(
@@ -197,7 +227,7 @@ class MainActivity : Activity() {
         )
 
         // Ad domain log
-        column.addView(ui.title("Still seeing ads?"))
+        column.addView(ui.section("Still seeing ads?", "Find the sites behind them and block those too."))
         logSummary = ui.text("", 14f, Ui.INK, bold = true)
         logButton = ui.button("Domain Log Review", filled = false) {
             startActivity(Intent(this, QueryLogActivity::class.java))
@@ -216,7 +246,7 @@ class MainActivity : Activity() {
         )
 
         // Notes
-        column.addView(ui.title("Good to know"))
+        column.addView(ui.section("Good to know", "A few things that help ADieu work well."))
         column.addView(
             ui.card(
                 note("Ads are blocked by filtering DNS lookups. That covers most ad networks, but ads delivered from an app's own servers can't be stopped this way."),
@@ -356,7 +386,16 @@ class MainActivity : Activity() {
         heroButton.setTextColor(if (!on && ready) 0xFF14532D.toInt() else Color.WHITE)
         heroButton.background = ui.rounded(buttonColor, 26)
 
-        setupTitle.text = if (ready) "Set up" else "Set up ($requiredLeft required left)"
+        setupTitle.text = if (ready) "Set up \u00b7 all required steps done" else "Set up \u00b7 $requiredLeft required left"
+        setupToggle.visibility = if (ready) View.VISIBLE else View.GONE
+        setupToggle.text = if (setupExpanded) "Hide" else "Show"
+        setupList.visibility = if (ready && !setupExpanded) View.GONE else View.VISIBLE
+        val slot = if (ready) lowSlot else topSlot
+        if (setupBlock.parent !== slot) {
+            (setupBlock.parent as? ViewGroup)?.removeView(setupBlock)
+            slot.addView(setupBlock)
+        }
+        (heroIcon as ViewGroup).getChildAt(0).let { (it as android.widget.ImageView).setImageResource(if (blocking || !on) R.drawable.ic_shield else R.drawable.ic_shield_off) }
         appsSummary.text = if (count == 0) "No apps chosen yet." else "$count ${if (count == 1) "app is" else "apps are"} protected."
         sideloadCard.visibility =
             if (Install.isSideloaded(this) && !(Perms.overlay(this) && Perms.usage(this))) View.VISIBLE else View.GONE
@@ -366,62 +405,111 @@ class MainActivity : Activity() {
 
     // ---- protection level ----------------------------------------------------------------
 
-    private fun buildLevels(): View {
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(ui.text("Each level switches on one HaGeZi list. Your own blocklist is always on as well.", 13.5f, Ui.MUTED))
-        col.addView(ui.gap(10))
+    private fun buildProtection(): View {
+        val out = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+        // Five coloured pills, lightest to strongest.
+        val pills = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for (lv in Level.entries) {
-            val dot = View(this)
-            val name = ui.text(lv.label + if (lv == Level.DEFAULT) "  \u00b7 recommended" else "", 15.5f, bold = true)
-            val texts = ui.stretch(name, ui.text(lv.blurb, 13f, Ui.MUTED), ui.text(lv.risk, 12.5f, Ui.MUTED))
-            (texts.layoutParams as LinearLayout.LayoutParams).marginStart = ui.dp(12)
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
+            val pill = TextView(this).apply {
+                text = lv.label
+                textSize = 11.5f
+                gravity = Gravity.CENTER
+                maxLines = 1
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(ui.dp(2), ui.dp(12), ui.dp(2), ui.dp(12))
                 isClickable = true
-                addView(dot, LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)))
-                addView(texts)
+                isFocusable = true
                 setOnClickListener { chooseLevel(lv) }
             }
-            levelRows[lv] = LevelRow(row, dot, name)
-            col.addView(ui.withMargin(row, bottom = 8))
+            levelRows[lv] = LevelRow(pill)
+            pills.addView(pill, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = ui.dp(2); marginEnd = ui.dp(2)
+            })
         }
-        val popup = Switch(this).apply {
-            text = "Also block pop-up ads and fake sites"
-            textSize = 14.5f
-            isChecked = Prefs.popupFake(this@MainActivity)
-            setOnCheckedChangeListener { _, on ->
-                Prefs.setPopupFake(this@MainActivity, on)
-                startListUpdate()
-                ShieldService.reloadLists()
-            }
+
+        // Strength meter under the pills: one bar per level up to the chosen one.
+        val meter = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for (lv in Level.entries) {
+            val bar = View(this)
+            levelBars.add(bar)
+            meter.addView(bar, LinearLayout.LayoutParams(0, ui.dp(5), 1f).apply {
+                marginStart = ui.dp(3); marginEnd = ui.dp(3)
+            })
         }
-        val nsfw = Switch(this).apply {
-            text = "Also block adult (NSFW) sites"
-            textSize = 14.5f
-            isChecked = Prefs.nsfw(this@MainActivity)
-            setOnCheckedChangeListener { _, on ->
-                Prefs.setNsfw(this@MainActivity, on)
-                startListUpdate()
-                ShieldService.reloadLists()
-            }
+
+        levelName = ui.text("", 18f, Ui.INK, bold = true)
+        levelTag = ui.text("Recommended", 11.5f, Color.WHITE, bold = true).apply {
+            setPadding(ui.dp(9), ui.dp(3), ui.dp(9), ui.dp(3))
         }
-        col.addView(ui.gap(4))
-        col.addView(popup)
-        col.addView(ui.gap(8))
-        col.addView(nsfw)
-        col.addView(ui.gap(10))
-        listStatus = ui.text("", 13.5f, Ui.MUTED)
-        col.addView(listStatus)
-        col.addView(ui.gap(8))
-        updateButton = ui.button("Update lists now", filled = false) {
+        levelBlurb = ui.text("", 14f, Ui.INK)
+        levelRisk = ui.text("", 13f, Ui.MUTED)
+        levelDetail = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14))
+            addView(ui.row(levelName.also { it.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }, levelTag))
+            addView(ui.gap(6))
+            addView(levelBlurb)
+            addView(ui.gap(6))
+            addView(levelRisk)
+        }
+        out.addView(
+            ui.card(
+                pills,
+                ui.gap(10),
+                meter,
+                ui.gap(12),
+                levelDetail,
+            ),
+        )
+
+        // Extra filters, each one a row with its own switch.
+        val popup = ui.switch("", Prefs.popupFake(this)) { on ->
+            Prefs.setPopupFake(this, on)
+            startListUpdate()
+            ShieldService.reloadLists()
+        }
+        val nsfw = ui.switch("", Prefs.nsfw(this)) { on ->
+            Prefs.setNsfw(this, on)
+            startListUpdate()
+            ShieldService.reloadLists()
+        }
+        out.addView(ui.gap(10))
+        out.addView(
+            ui.card(
+                filterRow(R.drawable.ic_popup, 0xFF8E5BD0.toInt(), "Pop-ups and fake sites", "Blocks pop-up ads, scam and look-alike sites.", popup),
+                ui.gap(12),
+                View(this).apply {
+                    setBackgroundColor(Ui.LINE)
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1)
+                },
+                ui.gap(12),
+                filterRow(R.drawable.ic_adult, 0xFFD6456B.toInt(), "Adult (NSFW) sites", "Blocks adult websites, including their fake and pop-up pages.", nsfw),
+            ),
+        )
+
+        // Lists status and manual refresh.
+        listStatus = ui.text("", 12.5f, Ui.MUTED)
+        updateButton = ui.chip("Update lists") {
             lastListTry = android.os.SystemClock.elapsedRealtime()
             startListUpdate(force = true)
         }
-        col.addView(updateButton)
-        return ui.card(col)
+        out.addView(ui.gap(10))
+        out.addView(
+            ui.row(
+                listStatus.also { it.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = ui.dp(10) } },
+                updateButton,
+            ),
+        )
+        return out
     }
+
+    private fun filterRow(icon: Int, color: Int, title: String, sub: String, toggle: android.widget.Switch): View =
+        ui.row(
+            ui.badge(icon, color, 40),
+            ui.stretch(ui.text(title, 15f, bold = true), ui.text(sub, 12.5f, Ui.MUTED)),
+            toggle,
+        )
 
     private fun chooseLevel(lv: Level) {
         if (Prefs.level(this) == lv) return
@@ -445,13 +533,20 @@ class MainActivity : Activity() {
         val current = Prefs.level(this)
         for ((lv, r) in levelRows) {
             val on = lv == current
-            r.root.background = ui.rounded(if (on) Ui.GREEN_LIGHT else Color.WHITE, 14, if (on) Ui.GREEN else Ui.LINE)
-            r.dot.background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(if (on) Ui.GREEN else Color.WHITE)
-                setStroke(ui.dp(2), if (on) Ui.GREEN else Ui.GREY)
-            }
+            val color = Ui.levelColor(lv)
+            r.pill.setTextColor(if (on) Ui.levelOn(lv) else Ui.INK)
+            r.pill.background = if (on) ui.rounded(color, 14) else ui.rounded(Ui.levelTint(lv), 14, color)
         }
+        Level.entries.forEachIndexed { i, lv ->
+            levelBars[i].background = ui.rounded(if (lv.ordinal <= current.ordinal) Ui.levelColor(lv) else Ui.LINE, 3)
+        }
+        levelDetail.background = ui.rounded(Ui.levelTint(current), 16)
+        levelName.text = current.label
+        levelBlurb.text = current.blurb
+        levelRisk.text = "Risk: " + current.risk
+        levelTag.visibility = if (current == Level.DEFAULT) View.VISIBLE else View.GONE
+        levelTag.background = ui.rounded(Ui.levelColor(current), 12)
+        levelTag.setTextColor(Ui.levelOn(current))
         listStatus.text = ListUpdater.describe(this)
         updateButton.alpha = if (ListUpdater.busy) 0.5f else 1f
         handler.removeCallbacks(pollRunnable)

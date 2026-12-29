@@ -97,4 +97,27 @@ class ProtectionLevelsTest {
             assertTrue(u.endsWith("/wildcard/${l.id}-onlydomains.txt"))
         }
     }
+
+    @Test
+    fun appExceptionsLetOnlyTheNamedAppThrough() {
+        val b = Blocklist.parse(sequenceOf("x.com  @com.twitter.android @com.twitter.lite # note", "ads.example.com", "0.0.0.0 old.example.net"))
+        assertTrue(b.isBlocked("x.com"))
+        assertTrue(b.isBlocked("api.x.com"))
+        assertTrue(b.isBlocked("ads.example.com"))
+        assertTrue(b.isBlocked("old.example.net"))
+        assertTrue(b.hasExemption("api.x.com"))
+        assertTrue(b.isExemptFor("api.x.com", listOf("com.twitter.android")))
+        assertTrue(b.isExemptFor("x.com", listOf("com.other", "com.twitter.lite")))
+        assertFalse(b.isExemptFor("x.com", listOf("com.other.game")))
+        assertFalse(b.isExemptFor("x.com", emptyList()))
+        assertFalse(b.hasExemption("ads.example.com"))
+        assertFalse(b.isExemptFor("notx.com", listOf("com.twitter.android")))
+    }
+
+    @Test
+    fun packageNamesKeepTheirCase() {
+        val b = Blocklist.parse(sequenceOf("Www.GoFundMe.com @com.GoFundMe.GoFundMe"))
+        assertTrue(b.isBlocked("www.gofundme.com"))
+        assertTrue(b.isExemptFor("www.gofundme.com", listOf("com.GoFundMe.GoFundMe")))
+    }
 }

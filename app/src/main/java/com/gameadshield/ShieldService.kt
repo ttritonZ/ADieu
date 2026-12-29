@@ -387,6 +387,7 @@ class ShieldService : VpnService() {
             protect = { socket -> protect(socket) },
             isBlocking = { blocking },
             onQuery = { name, from -> QueryLog.record(name, ownerOf(from)) },
+            ownersOf = { from -> packagesOf(from) },
         ).also { it.start() }
         refreshNotification()
     }
@@ -468,6 +469,26 @@ class ShieldService : VpnService() {
             TileService.requestListeningState(this, ComponentName(this, AdsTile::class.java))
         } catch (_: Exception) {
         }
+    }
+
+    /** Every package that shares the uid behind a lookup (or the app in front when Android can't say). */
+    private fun packagesOf(p: DnsPacket.Udp): Collection<String> {
+        if (Build.VERSION.SDK_INT >= 29) {
+            try {
+                val cm = getSystemService(ConnectivityManager::class.java)
+                val uid = cm.getConnectionOwnerUid(
+                    OsConstants.IPPROTO_UDP,
+                    InetSocketAddress(InetAddress.getByAddress(p.srcIp), p.srcPort),
+                    InetSocketAddress(InetAddress.getByAddress(p.dstIp), p.dstPort),
+                )
+                if (uid != Process.INVALID_UID) {
+                    val all = packageManager.getPackagesForUid(uid)
+                    if (!all.isNullOrEmpty()) return all.toList()
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        return listOfNotNull(frontApp)
     }
 
     /** Which app a lookup came from: Android's connection owner for the tunnel packet, or the app in front. */

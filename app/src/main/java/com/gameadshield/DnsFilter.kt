@@ -32,6 +32,8 @@ class DnsFilter(
     private val protect: (DatagramSocket) -> Boolean,
     private val isBlocking: () -> Boolean,
     private val onQuery: (name: String, from: DnsPacket.Udp) -> Unit,
+    /** Packages behind a lookup; only asked for names that have an app exception. */
+    private val ownersOf: (DnsPacket.Udp) -> Collection<String> = { emptyList() },
 ) {
     @Volatile
     var isAlive = true
@@ -96,7 +98,9 @@ class DnsFilter(
         if (q != null) {
             // Names the built-in list already handles are not interesting to the person; everything else is logged.
             if (!blocklist.isBuiltInBlocked(q.name)) onQuery(q.name, udp)
-            if (isBlocking() && blocklist.isBlocked(q.name)) {
+            if (isBlocking() && blocklist.isBlocked(q.name) &&
+                !(blocklist.hasExemption(q.name) && blocklist.isExemptFor(q.name, ownersOf(udp)))
+            ) {
                 reply(udp, DnsPacket.blockedReply(query, q))
                 return
             }

@@ -2,6 +2,8 @@
 # Domains that HaGeZi's Light level (and so every level above it) already covers were moved to
 # blocklist-fallback.txt, which is used only until the HaGeZi lists have been downloaded.
 # One domain per line. A domain also blocks all of its subdomains.
+# App exceptions: "x.com  @com.twitter.android" still blocks x.com everywhere, except for the apps named after
+# the @ signs, which need it to work. Only matters while such an app is on your protected list.
 # Hosts-file style lines ("0.0.0.0 domain.com") are accepted too.
 
 
@@ -294,12 +296,12 @@ sdk.pushy.me
 
 # --- Filtered 'Told to keep' domains irrelevant to games & HD streaming ---
 _dc-mx.ec6346542713.thefedoralounge.com
-2gis.ru
+2gis.ru  @ru.dublgis.dgismobile
 4e55d75e.graphscope-docs-preview.pages.dev
 9ef3c46d-c407-4eb6-9187-48557b28c077.filesusr.com
 aasolar.co.nz
 abramsandchronicle.co.uk
-account-noneu.truecaller.com
+account-noneu.truecaller.com  @com.truecaller
 ach.findagrave.com
 adm-sarapul.ru
 agris.fao.org
@@ -312,7 +314,7 @@ alloemmanuals.com
 americaexplained.org
 amtil.com.au
 anastasiacalida.blogspot.com
-api.creatrip.com
+api.creatrip.com  @com.creatrip
 api.hub.ifdc.org
 api.kichole.com
 app-wallet.webkul.com
@@ -321,23 +323,23 @@ apsi.uminho.pt
 aradowines.com
 au.shopcider.com
 auctions.jandjauction.com
-avatars.mds.yandex.net
+avatars.mds.yandex.net  @ru.yandex.searchplugin
 aventineglassworks.com
 bcr.iva.seznam.cz
 benhvientwg.vn
 bikebd.com
 bills-exhaustsus.myshopify.com
-bing.com
+bing.com  @com.microsoft.bing @com.microsoft.emmx
 bip-v1-files.idcom-jst.pl
 birparcam.com
 blingqueen.in
-blogger.googleusercontent.com
+blogger.googleusercontent.com  @com.google.android.apps.blogger
 books.google.co.bw
 bpsbtph-ntb.com
 bucknell.spirit.bncollege.com
 budopunkt.eu
 budsonthebay.com
-buffer.com
+buffer.com  @org.buffer.android
 bugs.launchpad.net
 bulawayo-polytechnic.com
 bulletcentral.com
@@ -346,14 +348,14 @@ caneusbiotech.com
 cararam.com
 careers.officedepot.com
 catalog.filfilter.com.tr
-cc-api-cp.adobe.io
-cc-api-data.adobe.io
+cc-api-cp.adobe.io  @com.adobe.lrmobile
+cc-api-data.adobe.io  @com.adobe.lrmobile
 cdn-ak.b.st-hatena.com
 cdn.medimagazin.com.tr
-cdn.shopify.com
+cdn.shopify.com  @com.shopify.arrive @com.shopify.mobile
 cdn11.bigcommerce.com
-cf.gql-fed.reddit.com
-ch.wetter.com
+cf.gql-fed.reddit.com  @com.reddit.frontpage
+ch.wetter.com  @com.wetter.androidclient
 chahfoundation.com
 chsdbacks.com
 code.dakers.net
@@ -370,7 +372,7 @@ data12.proshkolu.ru
 developer.linguee.es
 development.www.thewrenchmonkey.ca
 dinasony.com
-discover-pa.googleapis.com
+discover-pa.googleapis.com  @com.google.android.googlequicksearchbox
 dns.ro
 docs.aws.amazon.com
 docs.rs
@@ -392,7 +394,7 @@ ess.cs.uos.de
 eurekaskin.com
 europemarketmap.com
 example.com
-excel.officeapps.live.com
+excel.officeapps.live.com  @com.microsoft.office.officehubrow
 ezjobsbangla.com
 fashion.sa
 finbox.com
@@ -405,7 +407,7 @@ forum.worldofplayers.de
 forums.modelflying.co.uk
 forums.thetechnodrome.com
 fr.made-in-china.com
-fr.vestiairecollective.com
+fr.vestiairecollective.com  @fr.vestiairecollective
 freelance.ru
 geheugenkoren.nl
 giniwoman.com.ng
@@ -418,9 +420,9 @@ gitea.ayo.icu
 globalewaste.org
 gongmutang.com.cn
 gothub.nosleep.network
-gql-fed.reddit.com
+gql-fed.reddit.com  @com.reddit.frontpage
 grants.untf.unwomen.org
-graphql.gofundme.com
+graphql.gofundme.com  @com.GoFundMe.GoFundMe
 grconnect.com
 greenwatchbd.com
 gribouilleimport.com
@@ -429,26 +431,26 @@ hatchoi.com
 hedonskate.com
 hololive.hololivepro.com
 hotels-new-brunswick.pages.dev
-html.scribdassets.com
+html.scribdassets.com  @com.scribd.app.reader0
 hub.okayu-lab.dev
 huds-comics.myshopify.com
 hues.page
-i.hh.uz
-i.pinimg.com
-i2.wp.com
+i.hh.uz  @ru.hh.android
+i.pinimg.com  @com.pinterest
+i2.wp.com  @org.wordpress.android @com.jetpack.android
 iartprints.com
 ichsagmal.com
 idshopfitting.co.uk
 image.makewebcdn.com
 images-v3-mlsgrid.displet.com
 img.bimg.126.net
-img.feebee.tw
-img.sofascore.com
+img.feebee.tw  @tw.com.feebee
+img.sofascore.com  @com.sofascore.results
 imusic.de
 inilahbandung.com
 internet-proekt.com
 iphone.c-spanvideo.org
-is.reddit.com
+is.reddit.com  @com.reddit.frontpage
 it.findagrave.com
 itsrugby.fr
 jevents.uk
@@ -465,8 +467,8 @@ launchpad.net
 lazi.vn
 leadeasy.com.br
 lebotools.mysuccessfulscents.com
-lemmy.world
-letterboxd.com
+lemmy.world  @com.jerboa @app.vger.voyager @com.rubenmayayo.lemmy @com.idunnololz.summit @com.kuroneko.lemmy_connect @com.hjiangsu.thunder @one.jwr.interstellar @eu.toldi.infinityforlemmy
+letterboxd.com  @com.letterboxd.letterboxd
 library.amsn.org
 linksdirectory.net
 locksupplyco.com
@@ -480,7 +482,7 @@ marutto.art
 marx.bit.edu.cn
 mary-mcdonnell.com
 mathed.smu.ac.kr
-matrix.redditspace.com
+matrix.redditspace.com  @com.reddit.frontpage
 mattioni.ch
 metal-jukebox.net
 metalpecker.com
@@ -488,13 +490,13 @@ milehighonline.com
 minhascollections.com
 mini.donanimhaber.com
 mirror.sfo12.us.leaseweb.net
-mobi.soundcloud.com
+mobi.soundcloud.com  @com.soundcloud.android
 mocktestkart.com
 mostaql.com
 mu.wego.com
 mudplains.me
 muwaqqit.net
-mybl.r10next-prod.riafy.me
+mybl.r10next-prod.riafy.me  @com.arena.banglalinkmela.app
 mycoursefinder.com
 myprivatetutor.nl
 mypublickeys.appspot.com
@@ -504,11 +506,11 @@ ncodedigitals.com
 ne.fm
 nearhere.events
 neosmart.net
-ngl.link
+ngl.link  @com.nglreactnative
 njxjzxx.30edu.com.cn
 nomos.is.cuni.cz
 nopr.niscpr.res.in
-notify.adobe.io
+notify.adobe.io  @com.adobe.lrmobile
 novelunits.com
 nowosci.com.pl
 nsnparts.us
@@ -517,7 +519,7 @@ nz.hostadvice.com
 old.kernelnewbies.org
 oldnavy.gapcanada.ca
 olympiafieldscc.com
-onenote.officeapps.live.com
+onenote.officeapps.live.com  @com.microsoft.office.officehubrow
 oneshop.co.za
 onionbkk.com
 onton.com
@@ -526,25 +528,25 @@ openaccess.siirt.edu.tr
 parts.graydanielsnissanbrandon.com
 pcpuzzle.com
 pgcbschool.edu.bd
-photos.adobe.io
+photos.adobe.io  @com.adobe.lrmobile
 photos.travellerspoint.com
 pivx.ccore.online
-platform.twitter.com
+platform.twitter.com  @com.twitter.android
 podimo.com
 policy-ca-labor.acpwb.com
 pomolabs.ai
 portal.sonicacts.com
 postcode.dog
-powerpoint.officeapps.live.com
-premium-noneu.truecaller.com
+powerpoint.officeapps.live.com  @com.microsoft.office.officehubrow
+premium-noneu.truecaller.com  @com.truecaller
 protomaps.github.io
 pubs.rsc.org
 pursa.co
-push-token-noneu.truecaller.com
+push-token-noneu.truecaller.com  @com.truecaller
 rapalarussia.ru
-rasp.yandex.ru
+rasp.yandex.ru  @ru.yandex.rasp
 reivalo.com
-relay.communication.microsoft.com
+relay.communication.microsoft.com  @com.microsoft.teams
 render.otoy.com
 render.pixels.com
 repair.easeus.com
@@ -560,12 +562,12 @@ sc2arcade.com
 sciprofiles.com
 se-ae2.nagasaki-u.ac.jp
 searchpubmed.org
-shop.app
+shop.app  @com.shopify.arrive
 shopifyorderlimits.s3.amazonaws.com
 shopthegreatframeupart.com
 simcuatui.vn
 sis.modernamuseet.se
-sns-img-hw.xhscdn.net
+sns-img-hw.xhscdn.net  @com.xingin.xhs
 solitan.pl
 sonarrr.app
 spavalley.vticket.co.uk
@@ -573,12 +575,12 @@ spectikart.com
 sspreseason.jdsportshk.com
 staging.flooring365.co.uk
 starcineplex.com
-static.wixstatic.com
+static.wixstatic.com  @com.wix.android
 static5.redcart.pl
 stayhard.com
 store.gripworks.com
 stringberry.com
-superbalist.com
+superbalist.com  @com.superbalist.android
 szukaj.interia.pl
 szxuexiao.com
 taikoscan.io
@@ -606,15 +608,15 @@ undesvanazul.blogspot.com
 unileveronline.myshopify.com
 uotang.com
 upspk.com
-userserve-ak.last.fm
+userserve-ak.last.fm  @fm.last.android
 ushopbd.com
-v.redd.it
+v.redd.it  @com.reddit.frontpage
 vof.no
 washutrading.com
-wikidata.org
+wikidata.org  @fr.free.nrw.commons
 winfieldwall.com
-word-edit.officeapps.live.com
-wordsofwonders.lt
+word-edit.officeapps.live.com  @com.microsoft.office.officehubrow
+wordsofwonders.lt  @com.fugo.wow
 wpja.s3.us-east-2.amazonaws.com
 www.3kwx.com
 www.9900.com.tw
@@ -626,13 +628,13 @@ www.airtacs.com
 www.akpool.fr
 www.alib.ru
 www.alldatasheet.es
-www.amazon.com
-www.amazon.com.br
-www.amazon.ie
+www.amazon.com  @com.amazon.mShop.android.shopping
+www.amazon.com.br  @com.amazon.mShop.android.shopping
+www.amazon.ie  @com.amazon.mShop.android.shopping
 www.annishe.com
 www.authorea.com
 www.autorepairshophq.com
-www.baidu.com
+www.baidu.com  @com.baidu.searchbox
 www.bauhaus-imaginista.org
 www.bible.com
 www.bidq.co.kr
@@ -655,19 +657,19 @@ www.ctm.co.za
 www.custodia.org
 www.cyfrowaetnografia.pl
 www.desertcart.in
-www.digikala.com
+www.digikala.com  @com.digikala
 www.dlsbst.com
 www.dynbase.net
 www.erieri.com
 www.espacodogourmet.com.br
-www.expedia.co.id
+www.expedia.co.id  @com.expedia.bookings
 www.fao.org
 www.federalpolyayede.edu.ng
 www.ferrarichat.com
 www.fizbo.me
-www.flickr.com
+www.flickr.com  @com.flickr.android
 www.flw.com.ph
-www.gofundme.com
+www.gofundme.com  @com.GoFundMe.GoFundMe
 www.gohetao.com
 www.grdplanten.be
 www.greaterwrong.com
@@ -686,7 +688,7 @@ www.iaa.ac.tz
 www.ignboards.com
 www.ijinjia.com
 www.indexbox.io
-www.indiamart.com
+www.indiamart.com  @com.indiamart.m
 www.inmyroom.ru
 www.institutfrancais.com
 www.isenlin.cn
@@ -700,9 +702,9 @@ www.jobz.pk
 www.jplime.com
 www.kehou8.cc
 www.lencoispaulista.sp.gov.br
-www.letras.com
+www.letras.com  @com.studiosol.player.letras
 www.lg.com
-www.linkedin.com
+www.linkedin.com  @com.linkedin.android
 www.longecity.org
 www.lovecpokladu.cz
 www.lovisajewellery.eu
@@ -762,8 +764,8 @@ www.teshinuo.com
 www.thecarycompany.com
 www.thejewelhut.co.uk
 www.themoneyclub.net
-www.thetrainline.com
-www.tipranks.com
+www.thetrainline.com  @com.thetrainline
+www.tipranks.com  @com.tipranks.android
 www.tjup.org
 www.tner-idf.fr
 www.toradex.com
@@ -772,7 +774,7 @@ www.track4.de
 www.turismoasturias.es
 www.umm.uni-heidelberg.de
 www.uncw.edu
-www.vinted.se
+www.vinted.se  @fr.vinted
 www.welgmedya.com
 www.windpowermonthly.com
 www.wipagu-inversiones.com
@@ -784,12 +786,12 @@ www.xmrchain.net
 www.xparts.in
 www.zhanbuwang.com
 www.zib.de
-www.zillow.com
+www.zillow.com  @com.zillow.android.zillowmap @com.zillow.android.rentals
 www.zkks.org
 www2.roughcountry.com
-x.com
+x.com  @com.twitter.android
 xn----7sbavphe4cedf2d9c.xn--p1ai
-yandex.com
+yandex.com  @ru.yandex.searchplugin @com.yandex.browser
 zgoldenkhomes.com
 zipatlas.com
 zum.gg
@@ -816,7 +818,7 @@ kyutoki.mizulabo.jp
 mobileidpcm.sprint.com
 patents.google.com
 sedici.unlp.edu.ar
-twitter.com
+twitter.com  @com.twitter.android
 utahhealthsciences.net
 www.fanforum.com
 www.icpsr.umich.edu
@@ -831,7 +833,7 @@ hqhard.com
 # --- New irrelevant web noise (2026-12-13 #2) ---
 catalogo.oeiras.pt
 deviceservices.sprint.com
-flickr.com
+flickr.com  @com.flickr.android
 forums.studentdoctor.net
 ipft.gov.in
 irantripix.com
@@ -892,7 +894,7 @@ cdn.sploder.com
 cdn0.fstcdn.com
 commonblog.org
 computronicengineers.com
-data.whicdn.com
+data.whicdn.com  @com.weheartit
 dataportal.education.tamu.edu
 db2e6970.graphscope-docs-preview.pages.dev
 deluxe-nails.lv
@@ -906,7 +908,7 @@ hak.dont-panic.ca
 hdtronic.de
 hotels-british-columbia.pages.dev
 hromtau.ganteli.kz
-i0.wp.com
+i0.wp.com  @org.wordpress.android @com.jetpack.android
 iloveredstonex3.tumblr.com
 internal.go.springest.nl
 janinaart.com
@@ -931,7 +933,7 @@ pixers.fr
 pixy.org
 pkg.go.dev
 pmkideas.com
-poshmark.com
+poshmark.com  @com.poshmark.app
 printbar.ru
 ra.sk
 rundschau24.werner-goetz.de
@@ -939,7 +941,7 @@ sannam.tumblr.com
 saskdarts.com
 sebcar.ro
 skill.guni.ac.in
-soundcloud.com
+soundcloud.com  @com.soundcloud.android
 southeast.mtseries.com
 static.hotmixradio.fr
 stickybranding.com
@@ -973,8 +975,8 @@ www.parketplanet.ru
 www.partssupplyonlinestores.com
 www.plisseestore24.de
 www.posuda.ru
-www.rakuten.com.tw
-www.reuters.com
+www.rakuten.com.tw  @com.rakuten.shopping
+www.reuters.com  @com.thomsonreuters.reuters
 www.sno.pro1.ru
 www.staples.com
 www.teletextholidays.co.uk

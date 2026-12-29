@@ -27,6 +27,27 @@ class Ui(val c: Context) {
         const val AMBER_LIGHT = 0xFFFFF0E0.toInt()
         const val GREY = 0xFF8A948F.toInt()
         const val LINE = 0xFFE1E8E3.toInt()
+        const val PAGE = 0xFFF4F7F5.toInt()
+
+        /** The five protection levels, lightest to strongest: purple, blue, green, yellow, red. */
+        fun levelColor(l: Level): Int = when (l) {
+            Level.LIGHT -> 0xFF7E57C2.toInt()
+            Level.NORMAL -> 0xFF1E88E5.toInt()
+            Level.PRO -> 0xFF2E9E4F.toInt()
+            Level.PRO_PLUS -> 0xFFF2B01E.toInt()
+            Level.ULTIMATE -> 0xFFE5484D.toInt()
+        }
+
+        fun levelTint(l: Level): Int = when (l) {
+            Level.LIGHT -> 0xFFF0EAFA.toInt()
+            Level.NORMAL -> 0xFFE4F0FD.toInt()
+            Level.PRO -> 0xFFE3F5E8.toInt()
+            Level.PRO_PLUS -> 0xFFFFF5D9.toInt()
+            Level.ULTIMATE -> 0xFFFDE8E8.toInt()
+        }
+
+        /** Text colour that stays readable on top of [levelColor] (the yellow one needs dark text). */
+        fun levelOn(l: Level): Int = if (l == Level.PRO_PLUS) 0xFF3B2A00.toInt() else Color.WHITE
     }
 
     fun dp(v: Int): Int = (v * c.resources.displayMetrics.density + 0.5f).toInt()
@@ -94,7 +115,48 @@ class Ui(val c: Context) {
     fun title(t: String) = text(t, 17f, INK, bold = true).also {
         it.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-        ).apply { topMargin = dp(22); bottomMargin = dp(8) }
+        ).apply { topMargin = dp(24); bottomMargin = dp(8) }
+    }
+
+    /** A section heading with a one-line explanation under it. */
+    fun section(t: String, sub: String): View = LinearLayout(c).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(text(t, 17f, INK, bold = true))
+        addView(text(sub, 13f, MUTED).apply { setPadding(0, dp(2), 0, 0) })
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = dp(24); bottomMargin = dp(10) }
+    }
+
+    /** A small tappable pill, used for quick actions. */
+    fun chip(label: String, color: Int = GREEN_DARK, fill: Int = GREEN_LIGHT, onClick: () -> Unit) = TextView(c).apply {
+        text = label
+        textSize = 13f
+        gravity = Gravity.CENTER
+        setTypeface(typeface, Typeface.BOLD)
+        setTextColor(color)
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        background = RippleDrawable(ColorStateList.valueOf(0x22000000), rounded(fill, 20), null)
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
+    }
+
+    /** A switch that matches the app's green. */
+    fun switch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) = android.widget.Switch(c).apply {
+        text = label
+        textSize = 14.5f
+        setTextColor(INK)
+        isChecked = checked
+        thumbTintList = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(Color.WHITE, 0xFFF3F5F4.toInt()),
+        )
+        trackTintList = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(GREEN, 0xFFC3CCC7.toInt()),
+        )
+        setOnCheckedChangeListener { _, on -> onChange(on) }
     }
 
     fun row(vararg views: View) = LinearLayout(c).apply {

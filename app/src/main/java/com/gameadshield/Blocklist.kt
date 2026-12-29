@@ -14,6 +14,8 @@ class Blocklist(
     private val domains: Set<String>,
     private val extra: () -> Set<String> = { emptySet() },
     private val fallback: Set<String> = emptySet(),
+    /** App-specific exceptions: domain -> packages that may still reach it (and its subdomains). */
+    private val exempt: Map<String, Set<String>> = emptyMap(),
 ) {
     /** The downloaded HaGeZi lists (the chosen level, plus pop-up and fake-site lists). Swapped in when loaded. */
     @Volatile
@@ -40,6 +42,30 @@ class Blocklist(
         return l.isEmpty() && matches(fallback, name)
     }
 
+    /** True if this app-exception list has an entry for [name] (or a parent domain); cheap, so the owner lookup can wait. */
+    fun hasExemption(name: String): Boolean = exempt.isNotEmpty() && exemptPackages(name) != null
+
+    /**
+     * True if [name] is on the app-exception list for one of [packages]: that app needs the domain to work,
+     * so it is let through for that app only. Every other app is still blocked.
+     */
+    fun isExemptFor(name: String, packages: Collection<String>): Boolean {
+        val allowed = exemptPackages(name) ?: return false
+        return packages.any { it in allowed }
+    }
+
+    private fun exemptPackages(name: String): Set<String>? {
+        var d = name
+        var found: MutableSet<String>? = null
+        while (true) {
+            val e = exempt[d]
+            if (e != null) (found ?: HashSet<String>().also { found = it }).addAll(e)
+            val dot = d.indexOf('.')
+            if (dot < 0) return found
+            d = d.substring(dot + 1)
+        }
+    }
+
     /** Blocked by any of the above or by a domain the person confirmed in the log. */
     fun isBlocked(name: String): Boolean = isBuiltInBlocked(name) || matches(extra(), name)
 
@@ -55,20 +81,32 @@ class Blocklist(
     }
 
     companion object {
-        /** Accepts one domain per line; '#' starts a comment; hosts-file lines ("0.0.0.0 domain") work too. */
+        /**
+         * Accepts one domain per line; '#' starts a comment; hosts-file lines ("0.0.0.0 domain") work too.
+         * Words starting with '@' name apps that need the domain: "x.com @com.twitter.android" blocks x.com
+         * for every protected app except Twitter/X.
+         */
         fun parse(
             lines: Sequence<String>,
             extra: () -> Set<String> = { emptySet() },
             fallbackLines: Sequence<String> = emptySequence(),
-        ): Blocklist = Blocklist(parseSet(lines), extra, parseSet(fallbackLines))
+        ): Blocklist {
+            val exempt = HashMap<String, MutableSet<String>>()
+            return Blocklist(parseSet(lines, exempt), extra, parseSet(fallbackLines, exempt), exempt)
+        }
 
-        private fun parseSet(lines: Sequence<String>): Set<String> {
+        private fun parseSet(lines: Sequence<String>, exempt: MutableMap<String, MutableSet<String>>): Set<String> {
             val set = HashSet<String>()
             for (raw in lines) {
-                val line = raw.substringBefore('#').trim().lowercase()
+                val line = raw.substringBefore('#').trim()
                 if (line.isEmpty()) continue
-                val domain = line.split(Regex("\\s+")).last().trimEnd('.')
-                if (domain.isNotEmpty()) set.add(domain)
+                val words = line.split(Regex("\\s+"))
+                val domain = words.lastOrNull { !it.startsWith("@") }?.trimEnd('.')?.lowercase() ?: continue
+                if (domain.isEmpty()) continue
+                set.add(domain)
+                for (w in words) {
+                    if (w.length > 1 && w.startsWith("@")) exempt.getOrPut(domain) { HashSet() }.add(w.substring(1))
+                }
             }
             return set
         }
