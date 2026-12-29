@@ -47,4 +47,21 @@ object Prefs {
     /** Last known answer to "has the person approved ADieu's VPN?" (see Perms.vpn). */
     fun vpnConsented(c: Context): Boolean = sp(c).getBoolean("vpnConsented", false)
     fun setVpnConsented(c: Context, v: Boolean) = sp(c).edit().putBoolean("vpnConsented", v).apply()
+
+    /** The chosen protection level (see [Level]). Pro unless the person picks another. */
+    fun level(c: Context): Level = Level.fromId(sp(c).getString("level", null))
+    fun setLevel(c: Context, v: Level) = sp(c).edit().putString("level", v.id).apply()
+
+    /** Also use HaGeZi's pop-up ad and fake-site lists. On by default. */
+    fun popupFake(c: Context): Boolean = sp(c).getBoolean("popupFake", true)
+    fun setPopupFake(c: Context, v: Boolean) = sp(c).edit().putBoolean("popupFake", v).apply()
+
+    /** Also block adult (NSFW) sites with HaGeZi's NSFW list. On by default. */
+    fun nsfw(c: Context): Boolean = sp(c).getBoolean("nsfw", true)
+    fun setNsfw(c: Context, v: Boolean) = sp(c).edit().putBoolean("nsfw", v).apply()
+
+    /** When the HaGeZi lists were last downloaded completely (epoch milliseconds, 0 = never) and how many domains they hold. */
+    fun listsUpdatedAt(c: Context): Long = sp(c).getLong("listsAt", 0L)
+    fun listsCount(c: Context): Int = sp(c).getInt("listsCount", 0)
+    fun setListsUpdated(c: Context, at: Long, count: Int) = sp(c).edit().putLong("listsAt", at).putInt("listsCount", count).apply()
 }

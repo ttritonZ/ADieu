@@ -94,6 +94,11 @@ class ShieldService : VpnService() {
             instance?.let { s -> s.handler.post { s.applyBlocking(block, announce = false) } }
         }
 
+        /** The protection level or the downloaded lists changed: re-read them into the running filter. */
+        fun reloadLists() {
+            instance?.let { s -> s.loadListsAsync() }
+        }
+
         /** The chosen apps changed: rebuild the tunnel for the new list. */
         fun reload() {
             Protected.invalidate()
@@ -112,6 +117,7 @@ class ShieldService : VpnService() {
     private var filter: DnsFilter? = null
     private var activeApps: Set<String> = emptySet()
     private var nextAttempt = 0L
+    private var nextListTry = 0L
     private var statusText = ""
     private var awayPolls = 0
     private var lastForeground: String? = null
@@ -152,6 +158,7 @@ class ShieldService : VpnService() {
         blocklist = Blocklist.load(this) { QueryLog.confirmed }
         bubble = Bubble(this) { block -> applyBlocking(block, announce = true) }
         statusText = "Starting"
+        loadListsAsync()
         val f = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)
@@ -274,6 +281,7 @@ class ShieldService : VpnService() {
             nextAttempt = SystemClock.elapsedRealtime() + 3000
         }
         if (blocking && filter == null) startFilterIfPossible()
+        refreshListsIfStale()
         updateButton()
     }
 
@@ -313,6 +321,29 @@ class ShieldService : VpnService() {
                 bubble.hide()
             }
         }
+    }
+
+    // ---- HaGeZi lists ----------------------------------------------------------------------
+
+    /** Reads the downloaded lists on a background thread (about a second for the biggest level), then swaps them in. */
+    private fun loadListsAsync() {
+        Thread({
+            try {
+                val set = ListUpdater.load(this)
+                blocklist.setLists(set)
+                if (set.size > 0) Prefs.setListsUpdated(this, Prefs.listsUpdatedAt(this), set.size)
+            } catch (t: Throwable) {
+                Log.e(TAG, "could not load lists", t)
+            }
+        }, "list-load").start()
+    }
+
+    /** Once a day (and right after a level change), fetch fresh lists. Failures retry every 30 minutes. */
+    private fun refreshListsIfStale() {
+        val now = SystemClock.elapsedRealtime()
+        if (now < nextListTry || ListUpdater.busy || !ListUpdater.isStale(this)) return
+        nextListTry = now + 30 * 60 * 1000L
+        ListUpdater.update(this) { ok -> if (ok) handler.post { loadListsAsync() } }
     }
 
     // ---- ad filter -----------------------------------------------------------------------
@@ -470,11 +501,11 @@ class ShieldService : VpnService() {
                 .mapNotNull { n -> cm.getNetworkCapabilities(n)?.let { n to it } }
                 .filter { (_, c) ->
                     c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                            !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                        !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
                 }
                 .sortedByDescending { (_, c) ->
                     val wired = c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                            c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                        c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
                     val valid = c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
                     (if (valid) 2 else 0) + (if (wired) 1 else 0)
                 }

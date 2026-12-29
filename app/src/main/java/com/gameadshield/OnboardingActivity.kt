@@ -53,6 +53,12 @@ class OnboardingActivity : Activity() {
             l.add(Page(R.drawable.ic_key, 0xFF1565C0.toInt(), "A private filter on your phone",
                 "ADieu sets up a local VPN connection that handles only the apps you pick. It looks at the names of the sites those apps contact and quietly blocks known ad servers.\n\n" +
                     "Nothing is sent to us or anyone else, and your apps' real traffic doesn't go through ADieu. A key icon shows in the status bar while it runs. That's expected."))
+            l.add(Page(R.drawable.ic_layers, 0xFF00695C.toInt(), "Pick a protection level",
+                "ADieu uses block lists from HaGeZi, downloaded to your phone and refreshed daily. Your own list is always on too. You can change the level any time on the home screen.") { col ->
+                for (lv in Level.entries) col.addView(bullet(lv.label + if (lv == Level.DEFAULT) " (recommended)" else "", lv.risk + ". " + lv.blurb))
+                col.addView(bullet("Pop-ups and fake sites", "Also blocked by default. You can switch that off on the home screen."))
+                col.addView(bullet("Adult (NSFW) sites", "Blocked by default too, using HaGeZi's adult-site list. Switch it off on the home screen if you don't want it."))
+            })
             l.add(Page(R.drawable.ic_apps, 0xFF6A1B9A.toInt(), "1. Choose your apps",
                 "Pick the apps to protect. Games Android knows about are already ticked. Tick or untick anything you like, and change it again any time.") { col ->
                 val status = statusLine { "${Protected.resolve(this).size} apps protected" to Protected.resolve(this).isNotEmpty() }

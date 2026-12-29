@@ -1,225 +1,95 @@
-# ADieu blocklist (expanded for games, apps and 3rd-party streaming apps)
+# ADieu blocklist: your own list, always on at every protection level.
+# Domains that HaGeZi's Light level (and so every level above it) already covers were moved to
+# blocklist-fallback.txt, which is used only until the HaGeZi lists have been downloaded.
 # One domain per line. A domain also blocks all of its subdomains.
 # Hosts-file style lines ("0.0.0.0 domain.com") are accepted too.
-# Only ad delivery / ad exchange / redirect domains are listed - not game backends.
+
 
 # --- Google ---
 doubleclick.net
-googlesyndication.com
 googleadservices.com
 googletagservices.com
 2mdn.net
-admob.com
 admob.googleapis.com
 ads.google.com
 adservice.google.com
 imasdk.googleapis.com
-adtrafficquality.google
 pagead-googlehosted.l.google.com
 fundingchoicesmessages.google.com
 
-# --- Meta Audience Network ---
-an.facebook.com
-ads.facebook.com
-
 # --- AppLovin / MAX ---
-applovin.com
-applvn.com
 applovinmaxsdk.com
 applovin-ads.com
-al-array.com
 
 # --- Unity Ads ---
-unityads.unity3d.com
 ads.unity3d.com
-ads-brand-postback.unityads.unity3d.com
 unityads.com
 ads.unity.com
 
 # --- ironSource / Supersonic ---
-ironsrc.com
 ironsrc.net
-ironsrc.mobi
 ironsource.mobi
 ironsource.com
-supersonicads.com
-supersonic.com
 isprog.com
 
-# --- Vungle / Liftoff ---
-vungle.com
-liftoff.io
-liftoff-creatives.io
-
 # --- AdColony ---
-adcolony.com
 adcolony.net
 
 # --- Chartboost ---
-chartboost.com
 chartboosts.com
 
 # --- InMobi ---
 inmobi.com
-inmobi.net
-inmobi.cn
-inmobicdn.net
 inmobicdn.com
 
 # --- Mintegral / Mobvista ---
-mintegral.com
-mintegral.net
 mintegral.cn
-mtgglobals.com
-rayjump.com
-mobvista.com
 mbridge.com
 mindworks-creative.com
 
 # --- Pangle (ByteDance / CSJ) ---
-pangle.io
-pangleglobal.com
 pangle-global.com
-pangolin-sdk-toutiao.com
-pangolin-sdk-toutiao-b.com
 pangolin-dsp-toutiao.com
-pglstatp-toutiao.com
 csjplatform.com
 
 # --- Fyber / Digital Turbine ---
-fyber.com
-inner-active.mobi
-inner-active.com
 digitalturbine.com
-dtscout.com
 
 # --- Smaato ---
-smaato.net
-smaato.com
 smaato.org
 
-# --- Tapjoy ---
-tapjoy.com
-tapjoy.net
-tapjoyads.com
-
-# --- StartApp / Start.io ---
-startappservice.com
-startapp.com
-startappexchange.com
-startappnetwork.com
-start.io
-
 # --- TopOn / AnyThink / TradPlus / BIGO (Heavy in 3rd-party streaming APKs) ---
-anythinktech.com
-toponad.com
-toponad.net
-rfvgcross.com
 thinkup.com
-tradplusad.com
-tradplus.com
-tpbid.com
 bigo.sg
 bigossp.com
 bigosg.com
 hisavana.com
 
 # --- Chinese / SEA / OEM Mobile Ad SDKs ---
-e.qq.com
 gdt.qq.com
-mi.gdt.qq.com
 klevin.qq.com
-adsmind.gdtimg.com
-qzs.gdtimg.com
-pgdt.gtimg.cn
-mobads.baidu.com
-mobads-logs.baidu.com
-cpro.baidustatic.com
-pos.baidu.com
 kwai-pro.com
 adukwai.com
 e.kuaishou.com
 kuaishouzt.com
-sigmob.cn
-sigmob.com
-beizi.biz
 adhub.com.cn
-youmi.net
 ymcdn.cn
-ad.xiaomi.com
-ad.intl.xiaomi.com
-sdkconfig.ad.xiaomi.com
-sdkconfig.ad.intl.xiaomi.com
-ads.heytapmobile.com
-ads.oppomobile.com
-adx.ads.oppomobile.com
-adlog.vivo.com.cn
-adreq.vivo.com.cn
 ads.hicloud.com
 ads-dra.hicloud.com
-adx-dra.op.hicloud.com
-samsungads.com
-
-# --- CIS / Russian Mobile Ad Networks (Common in modded/streaming APKs) ---
-yandexadexchange.net
-ads.yandex.ru
-an.yandex.ru
-ads.vk.com
-ad.mail.ru
-target.my.com
-r.my.com
 
 # --- Other Mobile Ad Networks & Mediation ---
-appnext.com
-bidmachine.io
-ogury.co
-ogury.com
-presage.io
-moloco.com
-adsmoloco.com
 verve.com
-vrvm.com
-pubnative.net
-hyprmx.com
-loopme.me
 loopme.com
-smadex.com
-aarki.net
-aarki.com
-adikteev.com
 remerge.io
-jampp.com
-kayzen.io
-youappi.com
-adjoe.io
-appodeal.com
-appodealx.com
 appodealstatics.com
 bidon.org
-cas.ai
 cleveradssolutions.com
 wortise.com
-greedygame.com
 nimbusads.com
 adsnimbus.com
-appier.net
-mopub.com
-heyzap.com
-kidoz.net
-mobfox.com
-mydas.mobi
-nend.net
-i-mobile.co.jp
-maio.jp
-adfurikun.jp
-amoad.com
-cauly.co.kr
-adpopcorn.com
-tnkfactory.com
 pollfish.com
 ayetstudios.com
 offertoro.com
-adgem.com
 adgate.media
 bitlabs.ai
 cpx-research.com
@@ -229,127 +99,36 @@ wannads.com
 # --- Ad Exchanges / SSPs / DSPs / Video Ad Servers ---
 amazon-adsystem.com
 aps.amazon.com
-adnxs.com
 rubiconproject.com
-magnite.com
-pubmatic.com
-openx.net
-casalemedia.com
-indexww.com
-adsrvr.org
-bidswitch.net
-contextweb.com
-yieldmo.com
-sharethrough.com
-teads.tv
 adform.net
-smartadserver.com
-mediamath.com
-criteo.com
-criteo.net
-taboola.com
 outbrain.com
-tapad.com
-lijit.com
-sovrn.com
-33across.com
 advertising.com
 adtechus.com
-ads.yahoo.com
-gemini.yahoo.com
-serving-sys.com
 springserve.com
-spotxchange.com
-tremorhub.com
-unruly.co
-unrulymedia.com
-innovid.com
 fwmrm.net
-triplelift.com
 gumgum.com
-kargo.com
-sonobi.com
 rhythmone.com
-improvedigital.com
-smartclip.net
-lkqd.net
-lkqd.com
-vidoomy.com
 aniview.com
-vidazoo.com
-cedato.com
 connatix.com
-primis.tech
 anyclip.com
 nativo.com
-adsnative.com
 playwire.com
-snigelweb.com
-nitropay.com
 ezoic.net
-mediavine.com
-adthrive.com
-raptive.com
 freestar.com
-publift.com
-setupad.com
 monumetric.com
-cafemedia.com
 
 # --- Ad Verification ---
-moatads.com
 adsafeprotected.com
 doubleverify.com
 
 # --- Web / Pop-up / Redirect Networks (WebViews & Streaming Apps) ---
-adsterra.com
-highperformanceformat.com
-highcpmrevenuegate.com
-topcreativeformat.com
-profitabledisplaynetwork.com
-effectivegatecpm.com
-propellerads.com
-propellerclick.com
 monetag.com
-onclkds.com
 propu.sh
-alwingulla.com
-dolohen.com
-otieu.com
-thaudray.com
 glizauvo.net
-popads.net
-popcash.net
 popunderjs.com
-mgid.com
-revcontent.com
-adcash.com
-acscdn.com
-exoclick.com
-exosrv.com
-realsrv.com
-juicyads.com
-trafficjunky.net
-trafficstars.com
-tsyndicate.com
 hilltopads.net
-hilltopads.com
-clickadu.com
-clickadilla.com
 admaven.com
-ad-maven.com
-galaksion.com
 evadav.com
-richads.com
-richpush.co
-pushground.com
-zeropark.com
-adspyglass.com
-adtng.com
-adskeeper.com
-adskeeper.co.uk
-bidvertiser.com
-infolinks.com
 
 # --- OPTIONAL: Play Store Click-Through / Attribution Redirectors ---
 # Comment out if any legitimate app's deep-links or referral links break.
@@ -357,55 +136,28 @@ app.adjust.com
 adjust.io
 adjust.net.in
 app.appsflyer.com
-launches.appsflyer.com
-conversions.appsflyer.com
-impression.appsflyer.com
 singular.net
 sng.link
 kochava.com
 tenjin.io
 tenjin.com
-airbridge.io
 abr.ge
 trk.my.com
-ad.apsalar.com
 
 # BIGO / Hisavana / Transsion / Eagllwin
-ad-host-backup-asia.oss-ap-southeast-1.aliyuncs.com
-ad-host-backup-europe.oss-eu-central-1.aliyuncs.com
 hisavana-adx.transacme.com
-eagllwin.com
 shalltry.com
 shallspark.com
-adtmonetize.com
-pokkt.com
-appads.in
 100000.miniapp.transsion.com
 transsion-miniapp-android-cdn.oss-eu-central-1.aliyuncs.com
 palmplaystore.com
 
 # Mobile Ad Networks & Mediation
-tiktokpangle.us
 tiktokpangle-cdn-us.com
 i18n-pglstatp.com
-everestop.io
-eskimi.com
 voodoo-adn.com
-pubnative.net
-vervegroupinc.net
-mediation.unity3d.com
-iads.unity3d.com
-w.isx.unity3d.com
-ogads-pa.clients6.google.com
-ads-cloud.rovio.com
-ads-config-engine-noneu.truecaller.com
-hb-pricefloor.s3.us-east-2.amazonaws.com
-onegg.site
-acobt.tech
 
 # Pop-ups, Redirects, Adware & Burner Domains
-rtmark.net
-refpa32010.com
 1xlite-49931.com
 7dus.com
 bgb88.world
@@ -413,9 +165,6 @@ yfdnzfa.com
 dkfokllre.win
 epiwin.download
 ytohimselfashel.com
-ab.dns-finder.com
-crn77.com
-rm358.com
 kheljeet.com
 matkaon.com
 diunaimulgu.blog
@@ -435,17 +184,11 @@ qihebao.com
 
 # Attribution & Ad-Fraud Trackers
 appsflyersdk.com
-mfilterit.net
 mfilterit.org
 quago.io
 log.h5scene.com
 
 # --- Failover & obfuscated ad networks ---
-tiktokpangle-b.us
-blueduckredapple.com
-thecatmachine.com
-ad-delivery.net
-mxptint.net
 sharethis.com
 
 # --- MovieBox promo & side-content ---
@@ -467,7 +210,6 @@ zstcd56.com
 gdly.xyz
 ctsmnfx.com
 comonxp.com
-falcoware.com
 academiadasapostasangola.com
 pornc.net
 xvideovn.com
@@ -480,11 +222,9 @@ minigame.vip
 minigame.group
 minigame.host
 bikebuybd.com
-analytics.us.tiktok.com
 api.paynicorn.com
 
 # --- New trackers, widgets & suspicious domains from UNCHECKED ---
-analytics.google.com
 www.googletagmanager.com
 beacons.gcp.gvt2.com
 realitylabs-graph.oculus.com
@@ -500,17 +240,14 @@ lyzubck.cn
 hzmfwz.com
 
 # --- Re-check that these are already in your active blocklist.txt ---
-tiktokpangle-b.us
 activity.aoneroom.com
 ctsmnfx.com
 beacons.gcp.gvt2.com
-www.google-analytics.com
 www.googletagmanager.com
 
 # --- New strays from latest capture ---
 a-u-a-8.com
 o-p-4-q.com
-ml314.com
 assets.apollo.io
 2viblx.cn
 xzaq23.cn
@@ -519,13 +256,11 @@ abuse.st
 contract-upgrade.pages.dev
 
 # --- Missing ad landing pages, side-content & burners ---
-app-measurement.com
 loveyourbodyhc.com
 homescapesonline.com
 static.aisports.cc
 sportsnow.top
 nacdn.novelhubapp.com
-campaign-images.analytics.bka.sh
 gorgias-convert.com
 widgets.automizely.com
 bitget.tips
@@ -539,36 +274,19 @@ shinhwa.gq
 b4711gb.com
 
 # --- Missing attribution, ad-fraud & analytics trackers ---
-analytics.tiktok.com
-analytics-ipv6.tiktokw.us
-vulcan3.branch.io
-vulcan5.branch.io
 h64.online-metrix.net
-clarity.ms
-data.flurry.com
-api.mixpanel.com
 us1.clevertap-prod.com
-mc.yandex.ru
-report.appmetrica.yandex.net
 startup.mobile.yandex.net
 assets.adobedtm.com
-static.cloudflareinsights.com
-mobile-collector.newrelic.com
 thinking.games
-analytics.nianticlabs.com
-c.bing.com
 callback.58.com
 s.joinhoney.com
 r.shoplazza.com
-www.merchant-center-analytics.goog
 
 # --- Optional: background telemetry & promo push ---
-hw-m-v1.log.mgtv.com
-sentry.log.mgtv.com
 in.appcenter.ms
 mobile.events.data.microsoft.com
 mobile.pipe.aria.microsoft.com
-monorail-edge.shopifysvc.com
 otlp-http-production.shopifysvc.com
 otlp-http-production-edge.shopifysvc.com
 twibida.com
@@ -863,7 +581,6 @@ stringberry.com
 superbalist.com
 szukaj.interia.pl
 szxuexiao.com
-t.flickr.com
 taikoscan.io
 talosintelligence.com
 te-dev-worker.travis-ci.com
@@ -1079,7 +796,6 @@ zum.gg
 
 # --- Newly confirmed MovieBox pop-up & tracker culprits ---
 byte-app.com
-d1tru86qrby720.cloudfront.net
 sportspn.run
 procommerces.com
 695058.com
@@ -1106,7 +822,6 @@ www.fanforum.com
 www.icpsr.umich.edu
 
 # --- New ad, pop-under & burner culprits (2026-12-13 #2) ---
-1ts21.top
 wvqedl.asia
 branch.io
 sorteo.cc
@@ -1130,22 +845,12 @@ www.uniformix.pl
 www.veja-store.com
 
 # --- New mobile ad SDKs & failovers (from friend's 2026-12-14 log) ---
-pangle-b.io
 d1om9znyumzhxf.cloudfront.net
-adjoe-programmatic.com
-cloudx.io
-ttpsdk.info
-safedk.com
 kingyt6761.cc
 
 # --- New analytics, marketing push & telemetry ---
 netcoresmartech.com
 adashx.ut.daraz.com
-audid-api-sg.taobao.com
-gameanalytics.com
-insights.unity3d.com
-log32-normal-sg.capcutapi.com
-us.telemetry.zoom.us
 
 # --- New ad, gambling, scam & burner culprits (2026-12-19) ---
 jzsjz019.com

@@ -6,21 +6,42 @@ import android.content.Context
  * A set of ad domains. A name is blocked if it, or any parent domain, is in the set,
  * so "ads.example.com" also blocks "x.y.ads.example.com" but not "example.com".
  *
- * [domains] is the built-in list shipped inside the app. [extra] supplies domains the person
- * confirmed in the log screen; it is read on every lookup, so new ticks apply immediately.
+ * [domains] is your own list shipped inside the app, active at every protection level. [extra] supplies
+ * domains the person confirmed in the log screen; it is read on every lookup, so new ticks apply
+ * immediately. [fallback] is used only until the HaGeZi lists have been downloaded.
  */
 class Blocklist(
     private val domains: Set<String>,
     private val extra: () -> Set<String> = { emptySet() },
+    private val fallback: Set<String> = emptySet(),
 ) {
+    /** The downloaded HaGeZi lists (the chosen level, plus pop-up and fake-site lists). Swapped in when loaded. */
+    @Volatile
+    private var lists: DomainHashSet = DomainHashSet.EMPTY
+
+    fun setLists(set: DomainHashSet) {
+        lists = set
+    }
 
     val size: Int get() = domains.size
 
-    /** Blocked by the list that ships with the app. */
-    fun isBuiltInBlocked(name: String): Boolean = matches(domains, name)
+    /** Number of domains in the downloaded lists (0 until the first download finishes). */
+    val downloadedSize: Int get() = lists.size
 
-    /** Blocked by the built-in list or by a domain the person confirmed. */
-    fun isBlocked(name: String): Boolean = matches(domains, name) || matches(extra(), name)
+    /**
+     * Blocked without the person's own log choices: your own list (always on), the downloaded HaGeZi lists,
+     * and, only while no HaGeZi list has been downloaded yet, the fallback copy of the domains that
+     * HaGeZi's lowest level normally covers.
+     */
+    fun isBuiltInBlocked(name: String): Boolean {
+        if (matches(domains, name)) return true
+        val l = lists
+        if (l.contains(name)) return true
+        return l.isEmpty() && matches(fallback, name)
+    }
+
+    /** Blocked by any of the above or by a domain the person confirmed in the log. */
+    fun isBlocked(name: String): Boolean = isBuiltInBlocked(name) || matches(extra(), name)
 
     private fun matches(set: Set<String>, name: String): Boolean {
         if (set.isEmpty()) return false
@@ -35,7 +56,13 @@ class Blocklist(
 
     companion object {
         /** Accepts one domain per line; '#' starts a comment; hosts-file lines ("0.0.0.0 domain") work too. */
-        fun parse(lines: Sequence<String>, extra: () -> Set<String> = { emptySet() }): Blocklist {
+        fun parse(
+            lines: Sequence<String>,
+            extra: () -> Set<String> = { emptySet() },
+            fallbackLines: Sequence<String> = emptySequence(),
+        ): Blocklist = Blocklist(parseSet(lines), extra, parseSet(fallbackLines))
+
+        private fun parseSet(lines: Sequence<String>): Set<String> {
             val set = HashSet<String>()
             for (raw in lines) {
                 val line = raw.substringBefore('#').trim().lowercase()
@@ -43,10 +70,18 @@ class Blocklist(
                 val domain = line.split(Regex("\\s+")).last().trimEnd('.')
                 if (domain.isNotEmpty()) set.add(domain)
             }
-            return Blocklist(set, extra)
+            return set
         }
 
-        fun load(ctx: Context, extra: () -> Set<String> = { emptySet() }): Blocklist =
-            ctx.assets.open("blocklist.txt").bufferedReader().use { parse(it.lineSequence(), extra) }
+        /** Your own list (assets/blocklist.txt) plus the fallback copy (assets/blocklist-fallback.txt). */
+        fun load(ctx: Context, extra: () -> Set<String> = { emptySet() }): Blocklist {
+            val own = ctx.assets.open("blocklist.txt").bufferedReader().use { it.readLines() }
+            val fallback = try {
+                ctx.assets.open("blocklist-fallback.txt").bufferedReader().use { it.readLines() }
+            } catch (_: java.io.IOException) {
+                emptyList()
+            }
+            return parse(own.asSequence(), extra, fallback.asSequence())
+        }
     }
 }
